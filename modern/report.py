@@ -56,3 +56,7 @@ if __name__ == "__main__":
     if (folder/'studies/stl-soft.csv').is_file():
         print("\n## STL-10 soft targets · 250 epochs\n")
         report(folder/'studies/stl-soft.csv', ['method', 'duel', 'weights'], ['fid'], 2)
+
+    if (folder/'studies/cifar-bounded.csv').is_file():
+        print("\n## CIFAR-10 convolutional reruns · 250 epochs\n")
+        report(folder/'studies/cifar-bounded.csv', ['weights', 'method', 'duel', 'epochs', 'samples'], ['fid'], 2)

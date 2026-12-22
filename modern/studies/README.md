@@ -53,6 +53,23 @@ Both reruns benefit from EMA. With EMA, the bounded variant beat the matched con
 
 [Per-seed FID and loss diagnostics](stl-soft.csv) · [Earlier protocol](../protocol.md#stl-10-and-the-longer-rgb-experiments)
 
+### CIFAR-10 at 250 epochs
+
+On CIFAR-10 the three two-discriminator methods finished within 0.19 FID of each other with EMA. Each won one seed. The small differences in mean scores give little evidence that the peer loss helps on this task.
+
+| Convolutional model | Earlier run | Rerun | Rerun with EMA |
+| --- | ---: | ---: | ---: |
+| Single D | 70.80 ± 2.66 | 71.74 ± 1.93 | 71.01 ± 2.24 |
+| Two, no duel | 68.87 ± 3.40 | 67.11 ± 2.89 | 66.36 ± 2.77 |
+| Hard Duel | 71.58 ± 0.62 | 67.47 ± 1.55 | 66.17 ± 1.79 |
+| Soft Duel | 70.48 ± 1.57 | 66.82 ± 1.81 | 66.28 ± 1.62 |
+
+Final FID-5k, mean ± sample SD over seeds 0, 1 and 2. The [earlier runs](rgb250.csv) used randomly sampled independent pairs in the Duel variants. The [reruns](cifar-bounded.csv) applied bounded logits and exact pair averaging to the two Duel variants. The controls were trained again without a peer loss. The last two columns evaluate the same training trajectories.
+
+With EMA, Soft Duel beat the no-duel control by 3.28 points on seed 0 and trailed by 2.75 and 0.30 on seeds 1 and 2. The paired difference averaged −0.07 ± 3.03 before rounding. The control also improved on its earlier run, so the full change from the first to the last column cannot be attributed to the new loss.
+
+### Reproduce the RGB comparison
+
 Run from the repository root with the [modern dependencies](../requirements.txt). For CIFAR-10 use `dataset=cifar10` and `arch=conv`. Use a fresh output directory when changing the training protocol.
 
 ```bash

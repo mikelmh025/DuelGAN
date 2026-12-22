@@ -123,3 +123,16 @@
 | soft-arc | sampled | raw | 185.11 ± 100.17 |
 | two | none | ema | 57.67 ± 4.30 |
 | two | none | raw | 60.07 ± 6.65 |
+
+## CIFAR-10 convolutional reruns · 250 epochs
+
+| weights | method | duel | epochs | samples | fid |
+| --- | --- | --- | --- | --- | ---: |
+| ema | gan | none | 250 | 5000 | 71.01 ± 2.24 |
+| ema | hard-arc | bounded4-all-pairs | 250 | 5000 | 66.17 ± 1.79 |
+| ema | soft-arc | bounded4-all-pairs | 250 | 5000 | 66.28 ± 1.62 |
+| ema | two | none | 250 | 5000 | 66.36 ± 2.77 |
+| raw | gan | none | 250 | 5000 | 71.74 ± 1.93 |
+| raw | hard-arc | bounded4-all-pairs | 250 | 5000 | 67.47 ± 1.55 |
+| raw | soft-arc | bounded4-all-pairs | 250 | 5000 | 66.82 ± 1.81 |
+| raw | two | none | 250 | 5000 | 67.11 ± 2.89 |

@@ -113,6 +113,8 @@ We reran each configuration from scratch, stretching the schedule over the entir
 
 The early CIFAR-10 advantage disappeared. On STL-10, both peer variants lost to the two-discriminator control in every paired seed. On seed 1, the absolute discriminator loss logged at epoch end exceeded a million with hard targets. This motivated an [optional bounded peer loss](modern/studies/README.md).
 
+**CIFAR-10 follow-up.** With the bounded loss and generator EMA, Hard Duel scored 66.17 and Soft Duel 66.28, compared with 66.36 for two discriminators without a duel. Each won one of the three seeds. [See all 12 reruns](modern/studies/README.md#cifar-10-at-250-epochs).
+
 [36 long runs](modern/studies/rgb250.csv) · [Training protocol](modern/protocol.md#stl-10-and-the-longer-rgb-experiments)
 
 </details>
