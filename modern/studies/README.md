@@ -1,6 +1,6 @@
 # Stabilizing the duel
 
-[Overview](../../README.md) · [Ten-method protocol](classics.md) · [Training protocol](../protocol.md) · [250-epoch baseline](rgb250.csv)
+[Overview](../../README.md) · [Ten-method results](ten/README.md) · [Protocol](classics.md) · [Training protocol](../protocol.md) · [250-epoch baseline](rgb250.csv)
 
 The 250-epoch RGB experiment exposed a failure on STL-10. As a discriminator becomes confident and correct, its ordinary real/fake loss can approach zero. The subtracted cross-entropy on independently paired inputs can still grow without limit. A discriminator can therefore drive the objective lower by amplifying already extreme logits. A negative loss alone does not show collapse. We check final samples and FID as well.
 

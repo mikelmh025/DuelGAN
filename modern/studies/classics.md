@@ -1,8 +1,8 @@
 # Ten GAN objectives on STL-10
 
-[Benchmark](README.md) · [Original four-method chart](board/rank.svg) · [Loss functions](../objectives.py) · [Training loop](../cifar.py)
+[Ten-method results](ten/README.md) · [Checkpoint index](ten/classics.csv) · [Benchmark](README.md) · [Original four-method chart](board/rank.svg) · [Loss functions](../objectives.py) · [Training loop](../cifar.py)
 
-How much of the change in Soft Duel survives a broader comparison? We fix the field before scoring. The four existing entries are the non-saturating GAN, two discriminators without a duel, Hard Duel and Soft Duel. Six more objectives use one discriminator each.
+Soft Duel moved from eighth to third in a field of ten methods fixed before scoring. The four existing entries are the non-saturating GAN, two discriminators without a duel, Hard Duel and Soft Duel. Six more objectives use one discriminator each.
 
 | CLI name | Objective | Implementation choice |
 | --- | --- | --- |

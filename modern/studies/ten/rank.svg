@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1164" viewBox="0 0 1280 1164" role="img" aria-labelledby="rank-title rank-description">
+<title id="rank-title">Soft Duel moves from #8 to #3 among 10 methods in the DuelGAN STL-10 benchmark</title>
+<desc id="rank-description">Ranks by mean FID-5k over three seeds. Soft Duel ranks 8 in the rebuild, 3 with bounded training and 3 with EMA. The original paper is outside this comparison.</desc>
+<defs>
+<radialGradient id="halo"><stop stop-color="#12514a" stop-opacity=".42"/><stop offset="1" stop-color="#12514a" stop-opacity="0"/></radialGradient>
+<linearGradient id="duel-rank-ink"><stop stop-color="#24bca3"/><stop offset="1" stop-color="#70f6c2"/></linearGradient>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#42536a" opacity=".38"/></pattern>
+</defs>
+<rect width="1280" height="1164" fill="#0d192a"/>
+<ellipse cx="1035" cy="232" rx="468" ry="310" fill="url(#halo)"/>
+<rect x="380" y="228" width="516" height="804" fill="url(#grid)"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<path d="M48 57h8V44h-8z M61 57h8V36h-8z M74 57h8V28h-8z" fill="#70f6c2"/>
+<text x="96" y="54" font-size="28" font-weight="750" letter-spacing="-0.6" fill="#f4f7fb" text-anchor="start">DuelGAN</text>
+<text x="237" y="53" font-size="23" font-weight="550" letter-spacing="0" fill="#a6b8ce" text-anchor="start">/    STL-10</text>
+<text x="1232" y="52" font-size="17" font-weight="650" letter-spacing="1.4" fill="#a6b8ce" text-anchor="end">DEEP32    /    250 EPOCHS    /    3 SEEDS</text>
+<text x="48" y="141" font-size="68" font-weight="750" letter-spacing="-2.5" fill="#f4f7fb" text-anchor="start">Soft Duel</text>
+<text x="355" y="141" font-size="68" font-weight="750" letter-spacing="-2.5" fill="#70f6c2" text-anchor="start">#8  →  #3</text>
+<text x="1232" y="109" font-size="24" font-weight="650" letter-spacing="0" fill="#f4f7fb" text-anchor="end">10 training methods</text>
+<text x="1232" y="143" font-size="21" font-weight="500" letter-spacing="0" fill="#a6b8ce" text-anchor="end">Ranked by mean FID-5k ↓</text>
+<path d="M48 177H1232 M48 1059H1232" stroke="#33465b" stroke-width="1.5"/>
+<text x="48" y="217" font-size="18" font-weight="700" letter-spacing="1.8" fill="#a6b8ce" text-anchor="start">01    REBUILD</text>
+<text x="690" y="217" font-size="18" font-weight="700" letter-spacing="1.8" fill="#a6b8ce" text-anchor="middle">02    BOUNDED</text>
+<text x="907" y="217" font-size="18" font-weight="700" letter-spacing="1.8" fill="#a6b8ce" text-anchor="start">03    + GENERATOR EMA</text>
+<path class="trail" d="M364 597 C484 597 501 756 632 756 H748 C823 756 820 756 909 756" stroke="#657b98" stroke-width="3" fill="none"/>
+<path class="trail" d="M364 437 C484 437 501 517 632 517 H748 C823 517 820 597 909 597" stroke="#657b98" stroke-width="3" fill="none"/>
+<path class="trail" d="M364 756 C484 756 501 597 632 597 H748 C823 597 820 517 909 517" stroke="#657b98" stroke-width="3" fill="none"/>
+<path class="trail" d="M364 995 C484 995 501 995 632 995 H748 C823 995 820 995 909 995" stroke="#657b98" stroke-width="3" fill="none"/>
+<path class="trail" d="M364 915 C484 915 501 915 632 915 H748 C823 915 820 915 909 915" stroke="#657b98" stroke-width="3" fill="none"/>
+<path class="trail" d="M364 358 C484 358 501 358 632 358 H748 C823 358 820 358 909 358" stroke="#657b98" stroke-width="3" fill="none"/>
+<path class="trail" d="M364 676 C484 676 501 836 632 836 H748 C823 836 820 836 909 836" stroke="#657b98" stroke-width="3" fill="none"/>
+<path class="trail" d="M364 517 C484 517 501 676 632 676 H748 C823 676 820 676 909 676" stroke="#657b98" stroke-width="3" fill="none"/>
+<path class="trail" d="M364 278 C484 278 501 278 632 278 H748 C823 278 820 278 909 278" stroke="#657b98" stroke-width="3" fill="none"/>
+<path d="M364 836 C484 836 501 437 632 437 H748 C823 437 820 437 879 437" stroke="#0d192a" stroke-width="18" fill="none"/>
+<path id="flight" d="M364 836 C484 836 501 437 632 437 H748 C823 437 820 437 879 437" stroke="url(#duel-rank-ink)" stroke-width="9" fill="none"/>
+<path id="tip" d="M-28 -17 L2 0 L-28 17 L-22 0Z" fill="#70f6c2" transform="translate(902 437)"/>
+<g id="rebuild-cards">
+<g class="row-wgan-gp"><rect x="48" y="244" width="326" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="65" y="286" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#1</text>
+<text x="114" y="286" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">WGAN-GP</text>
+<text x="356" y="286" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">56.01</text>
+</g>
+<g class="row-rsgan"><rect x="48" y="324" width="326" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="65" y="366" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#2</text>
+<text x="114" y="366" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">RSGAN</text>
+<text x="356" y="366" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">58.14</text>
+</g>
+<g class="row-two"><rect x="48" y="403" width="326" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="65" y="445" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#3</text>
+<text x="114" y="445" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">Two, no duel</text>
+<text x="356" y="445" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">59.42</text>
+</g>
+<g class="row-ralsgan"><rect x="48" y="483" width="326" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="65" y="525" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#4</text>
+<text x="114" y="525" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">RaLSGAN</text>
+<text x="356" y="525" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">63.29</text>
+</g>
+<g class="row-gan"><rect x="48" y="563" width="326" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="65" y="605" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#5</text>
+<text x="114" y="605" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">Single D</text>
+<text x="356" y="605" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">68.71</text>
+</g>
+<g class="row-ragan"><rect x="48" y="642" width="326" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="65" y="684" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#6</text>
+<text x="114" y="684" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">RaGAN</text>
+<text x="356" y="684" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">72.89</text>
+</g>
+<g class="row-hard-arc"><rect x="48" y="722" width="326" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="65" y="764" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#7</text>
+<text x="114" y="764" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">Hard Duel</text>
+<text x="356" y="764" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">169.59</text>
+</g>
+<g class="row-soft-arc"><rect x="48" y="802" width="326" height="68" rx="12" fill="#123d3e" stroke="#52d8ae" stroke-width="1.5"/>
+<text x="65" y="844" font-size="22" font-weight="700" letter-spacing="0" fill="#70f6c2" text-anchor="start">#8</text>
+<text x="114" y="844" font-size="23" font-weight="680" letter-spacing="-0.45" fill="#70f6c2" text-anchor="start">Soft Duel</text>
+<text x="356" y="844" font-size="23" font-weight="700" letter-spacing="0" fill="#70f6c2" text-anchor="end">185.11</text>
+</g>
+<g class="row-lsgan"><rect x="48" y="881" width="326" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="65" y="923" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#9</text>
+<text x="114" y="923" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">LSGAN</text>
+<text x="356" y="923" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">229.73</text>
+</g>
+<g class="row-hinge"><rect x="48" y="961" width="326" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="65" y="1003" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#10</text>
+<text x="114" y="1003" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">Hinge</text>
+<text x="356" y="1003" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">246.19</text>
+</g>
+</g>
+<g id="bounded-cards">
+<g class="mid-wgan-gp"><rect x="626" y="254" width="128" height="48" rx="24" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="690" y="286" font-size="24" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="middle">56.01</text>
+</g>
+<g class="mid-rsgan"><rect x="626" y="334" width="128" height="48" rx="24" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="690" y="366" font-size="24" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="middle">58.14</text>
+</g>
+<g class="mid-soft-arc"><rect x="626" y="413" width="128" height="48" rx="24" fill="#123d3e" stroke="#52d8ae" stroke-width="1.5"/>
+<text x="690" y="445" font-size="24" font-weight="700" letter-spacing="0" fill="#70f6c2" text-anchor="middle">59.52</text>
+</g>
+<g class="mid-two"><rect x="626" y="493" width="128" height="48" rx="24" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="690" y="525" font-size="24" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="middle">60.07</text>
+</g>
+<g class="mid-hard-arc"><rect x="626" y="573" width="128" height="48" rx="24" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="690" y="605" font-size="24" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="middle">60.68</text>
+</g>
+<g class="mid-ralsgan"><rect x="626" y="652" width="128" height="48" rx="24" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="690" y="684" font-size="24" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="middle">63.29</text>
+</g>
+<g class="mid-gan"><rect x="626" y="732" width="128" height="48" rx="24" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="690" y="764" font-size="24" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="middle">67.24</text>
+</g>
+<g class="mid-ragan"><rect x="626" y="812" width="128" height="48" rx="24" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="690" y="844" font-size="24" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="middle">72.89</text>
+</g>
+<g class="mid-lsgan"><rect x="626" y="891" width="128" height="48" rx="24" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="690" y="923" font-size="24" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="middle">229.73</text>
+</g>
+<g class="mid-hinge"><rect x="626" y="971" width="128" height="48" rx="24" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="690" y="1003" font-size="24" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="middle">246.19</text>
+</g>
+</g>
+<g id="ema-cards">
+<g class="row-wgan-gp"><rect x="904" y="244" width="328" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="921" y="286" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#1</text>
+<text x="970" y="286" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">WGAN-GP</text>
+<text x="1214" y="286" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">51.15</text>
+</g>
+<g class="row-rsgan"><rect x="904" y="324" width="328" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="921" y="366" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#2</text>
+<text x="970" y="366" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">RSGAN</text>
+<text x="1214" y="366" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">54.77</text>
+</g>
+<g class="row-soft-arc"><rect x="904" y="403" width="328" height="68" rx="12" fill="#70f6c2" stroke="#70f6c2" stroke-width="1.5"/>
+<text x="921" y="445" font-size="22" font-weight="700" letter-spacing="0" fill="#0d192a" text-anchor="start">#3</text>
+<text x="970" y="445" font-size="23" font-weight="680" letter-spacing="-0.45" fill="#0d192a" text-anchor="start">Soft Duel</text>
+<text x="1214" y="445" font-size="23" font-weight="700" letter-spacing="0" fill="#0d192a" text-anchor="end">56.60</text>
+</g>
+<g class="row-hard-arc"><rect x="904" y="483" width="328" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="921" y="525" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#4</text>
+<text x="970" y="525" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">Hard Duel</text>
+<text x="1214" y="525" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">57.30</text>
+</g>
+<g class="row-two"><rect x="904" y="563" width="328" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="921" y="605" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#5</text>
+<text x="970" y="605" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">Two, no duel</text>
+<text x="1214" y="605" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">57.67</text>
+</g>
+<g class="row-ralsgan"><rect x="904" y="642" width="328" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="921" y="684" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#6</text>
+<text x="970" y="684" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">RaLSGAN</text>
+<text x="1214" y="684" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">61.21</text>
+</g>
+<g class="row-gan"><rect x="904" y="722" width="328" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="921" y="764" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#7</text>
+<text x="970" y="764" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">Single D</text>
+<text x="1214" y="764" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">63.07</text>
+</g>
+<g class="row-ragan"><rect x="904" y="802" width="328" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="921" y="844" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#8</text>
+<text x="970" y="844" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">RaGAN</text>
+<text x="1214" y="844" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">64.03</text>
+</g>
+<g class="row-lsgan"><rect x="904" y="881" width="328" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="921" y="923" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#9</text>
+<text x="970" y="923" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">LSGAN</text>
+<text x="1214" y="923" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">205.18</text>
+</g>
+<g class="row-hinge"><rect x="904" y="961" width="328" height="68" rx="12" fill="#17283e" stroke="#324761" stroke-width="1.5"/>
+<text x="921" y="1003" font-size="22" font-weight="700" letter-spacing="0" fill="#91a7c2" text-anchor="start">#10</text>
+<text x="970" y="1003" font-size="23" font-weight="550" letter-spacing="-0.45" fill="#f4f7fb" text-anchor="start">Hinge</text>
+<text x="1214" y="1003" font-size="23" font-weight="550" letter-spacing="0" fill="#c2d1e3" text-anchor="end">320.80</text>
+</g>
+</g>
+<text x="48" y="1101" font-size="22" font-weight="550" letter-spacing="0" fill="#f4f7fb" text-anchor="start">Same generator. Bounded peer logits, exact pair averaging, then generator EMA.</text>
+<text x="48" y="1137" font-size="18" font-weight="450" letter-spacing="0" fill="#a6b8ce" text-anchor="start">Final checkpoints in this fork. The ECCV 2022 paper used a different evaluation protocol.</text>
+<text x="1232" y="1137" font-size="17" font-weight="550" letter-spacing="0" fill="#70f6c2" text-anchor="end">github.com/mikelmh025/DuelGAN</text>
+</g></svg>

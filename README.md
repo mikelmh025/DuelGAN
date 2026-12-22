@@ -9,16 +9,38 @@
 
 ## What changed when we revisited DuelGAN?
 
-**Soft Duel moved from fourth to first among four methods in our STL-10 benchmark.** Two of the three runs in the initial rebuild produced near-repetitive images. We bounded the auxiliary logits and averaged over independent pairings. That moved Soft Duel to first place. Averaging generator weights then lowered mean FID from 59.52 to 56.60.
+**Soft Duel climbed from 8th to 3rd among ten methods on STL-10.** In our reconstruction, two of three seeds produced nearly repetitive images. Bounding the auxiliary logits and averaging over independent pairs brought mean FID from 185.11 to 59.52. Averaging generator weights lowered it to **56.60**. WGAN-GP (51.15) and RSGAN (54.77) finished ahead.
 
-[![DuelGAN rank changes across three stages. Soft Duel moves from fourth to first with bounded training and stays first after EMA.](modern/studies/board/rank.svg)](modern/studies/board/rank.svg)
+[![Soft Duel rises from eighth to third with bounded training and stays third with EMA.](modern/studies/ten/rank.svg)](modern/studies/ten/README.md)
 
-**How to read the chart.** Each column ranks the same four methods by mean FID-5k across three seeds. Lower scores rank higher. All stages use 250 epochs and final-checkpoint FID on 5,000 samples. The first point is our reconstructed soft variant. The [ECCV paper](https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136830290.pdf#page=12) reports 51.37 on STL-10 using best-checkpoint selection. We keep that number outside this comparison.
+<details>
+<summary>All ten methods, three stages and final scores by seed</summary>
+
+| Method | Rebuild | Bounded | EMA | EMA seeds |
+| --- | ---: | ---: | ---: | --- |
+| WGAN-GP | #1 · 56.01 ± 1.84 | #1 · 56.01 ± 1.84 | #1 · 51.15 ± 1.60 | 52.49 / 51.59 / 49.38 |
+| RSGAN | #2 · 58.14 ± 4.00 | #2 · 58.14 ± 4.00 | #2 · 54.77 ± 2.65 | 56.36 / 51.71 / 56.24 |
+| Soft Duel | #8 · 185.11 ± 100.17 | #3 · 59.52 ± 2.10 | #3 · 56.60 ± 1.38 | 55.43 / 58.12 / 56.24 |
+| Hard Duel | #7 · 169.59 ± 81.25 | #5 · 60.68 ± 4.23 | #4 · 57.30 ± 1.62 | 58.91 / 55.68 / 57.30 |
+| Two, no duel | #3 · 59.42 ± 1.95 | #4 · 60.07 ± 6.65 | #5 · 57.67 ± 4.30 | 62.46 / 54.12 / 56.44 |
+| RaLSGAN | #4 · 63.29 ± 2.60 | #6 · 63.29 ± 2.60 | #6 · 61.21 ± 2.75 | 64.36 / 59.24 / 60.03 |
+| Single D | #5 · 68.71 ± 4.01 | #7 · 67.24 ± 0.38 | #7 · 63.07 ± 1.38 | 63.78 / 63.96 / 61.48 |
+| RaGAN | #6 · 72.89 ± 7.37 | #8 · 72.89 ± 7.37 | #8 · 64.03 ± 2.38 | 66.67 / 63.39 / 62.03 |
+| LSGAN | #9 · 229.73 ± 133.80 | #9 · 229.73 ± 133.80 | #9 · 205.18 ± 115.02 | 332.65 / 173.72 / 109.15 |
+| Hinge | #10 · 246.19 ± 60.23 | #10 · 246.19 ± 60.23 | #10 · 320.80 ± 29.33 | 343.95 / 330.62 / 287.82 |
+
+The six single-discriminator additions reuse their raw checkpoints in the first two columns. The original single and double discriminator controls were rerun. Every method uses generator EMA in the last column. WGAN-GP uses one critic update per generator update.
+
+[Training protocol](modern/studies/classics.md) · [Four original methods](modern/studies/models.csv) · [Six additional controls](modern/studies/ten/classics.csv)
+
+</details>
+
+**How to read the chart.** Each column ranks the same ten methods by mean FID-5k across three seeds. Lower scores rank higher. All stages use 250 epochs and final-checkpoint FID on 5,000 samples. The first point is our reconstructed soft variant. The [ECCV paper](https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136830290.pdf#page=12) reports 51.37 on STL-10 using best-checkpoint selection. We keep that number outside this comparison.
 
 **What the duel contributes.** With EMA on both sides, Soft Duel reached **56.60 ± 1.38** versus **57.67 ± 4.30** for two discriminators without the duel. It won two of three seeds. The small mean gap leaves the ranking uncertain. The stronger finding is that the two large failures disappeared.
 
 <details>
-<summary>View all three seeds and the mean FID trend</summary>
+<summary>Original four-method comparison and seed scores</summary>
 
 ![Soft Duel mean FID and the three seed scores for each EMA method.](modern/studies/board/progress.svg)
 
@@ -26,7 +48,7 @@
 
 [Method and PyTorch example](modern/studies/README.md) · [Model zoo](modern/studies/models.csv) · [Ten-method protocol](modern/studies/classics.md) · [Related work](modern/studies/references.md) · [Augmentation results](modern/studies/README.md#independent-versus-shared-views)
 
-Open [the offline leaderboard](modern/studies/board/index.html) in a browser after cloning. Select a method, stage and seed to compare sample grids. Run `python -m modern.zoo list` to inspect all 36 checkpoint entries. Weights are stored separately from Git.
+Open [the original four-method leaderboard](modern/studies/board/index.html) in a browser after cloning. Select a method, stage and seed to compare sample grids. Run `python -m modern.zoo list` to inspect the original 36 checkpoint entries. Use `python -m modern.zoo list --classics modern/studies/ten/classics.csv` for the 36 additional entries. Weights are stored separately from Git.
 
 <details>
 <summary><b>Earlier benchmarks · Ring, grid, MNIST and Fashion-MNIST</b></summary>
