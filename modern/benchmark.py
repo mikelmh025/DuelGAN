@@ -18,11 +18,27 @@ def duel(logits, peer, left, right, alpha, soft=False):
     return bce(logits, target) - alpha * bce(logits[left], target[right])
 
 
-def discriminator_loss(scores, alpha, beta, method, rng):
+def bounded_duel(scores, alpha, soft):
+    """Two-way peer loss. Bound only the auxiliary student logits.
+
+    BCE is affine in its target. Averaging over every independent peer index
+    therefore costs one batch mean, without constructing an N x N matrix.
+    """
+    teacher = scores.detach().flip(0)
+    target = teacher.sigmoid() if soft else (teacher > 0).to(scores.dtype)
+    student = 4.0 * torch.tanh(scores / 4.0)
+    marginal = target.mean(dim=1, keepdim=True).expand_as(target)
+    bce = F.binary_cross_entropy_with_logits
+    return 2.0 * (bce(student, target) - alpha * bce(student, marginal))
+
+
+def discriminator_loss(scores, alpha, beta, method, rng, *, bounded=False):
     # Scores have shape (discriminators, real + fake, 1).
     real, fake = scores.chunk(2, dim=1)
     loss = (F.softplus(-real) + F.softplus(fake)).mean((1, 2)).sum()
     if method in ("soft", "hard"):
+        if bounded:
+            return loss + beta * bounded_duel(scores, alpha, method == "soft")
         n = scores.size(1)
         for i in range(2):
             left, right = torch.randint(n, (2, n), generator=rng, device=scores.device)
@@ -85,7 +101,8 @@ def run(args, task, method, seed):
         batch = torch.cat((real, fake.detach()))
         opt_d.zero_grad(set_to_none=True)
         scores = torch.stack([d(batch) for d in ds])
-        loss = discriminator_loss(scores, args.alpha, args.beta, method, peer)
+        loss = discriminator_loss(scores, args.alpha, args.beta, method, peer,
+                                  bounded=getattr(args, "bounded", False))
         loss.backward()
         opt_d.step()
         opt_g.zero_grad(set_to_none=True)
@@ -111,6 +128,7 @@ def main():
     p.add_argument("--batch", type=int, default=128)
     p.add_argument("--lr", type=float, default=.0002)
     p.add_argument("--alpha", type=float, default=.3)
+    p.add_argument("--bounded", action="store_true", help="Bound peer logits and integrate independent targets")
     p.add_argument("--beta", type=float, default=.5)
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--tasks", nargs="+", choices=["ring", "grid"], default=["ring", "grid"])
@@ -129,6 +147,8 @@ def main():
             for seed in args.seeds:
                 for method in args.methods:
                     row = run(args, task, method, seed)
+                    if args.bounded:
+                        row.update(duel="bounded4-all-pairs", alpha=args.alpha, beta=args.beta)
                     if writer is None:
                         writer = csv.DictWriter(stream, fieldnames=row, lineterminator="\n")
                         writer.writeheader()

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DuelGAN · STL-10 benchmark</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180px;padding:0 4% 48px;color:#122f36;background:#f6f9f8;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+a{color:#00665a;text-underline-offset:4px}nav,.line,.actions,header,figcaption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+nav{padding:24px 0;border-bottom:1px solid #d5e1df;font-size:14px}nav strong{font-size:16px}nav a{margin-left:12px}a:hover{color:#bf5927}header{padding:28px 0 18px}h1,h2,p,figure{margin:0}h1{font-size:clamp(32px,4vw,48px);line-height:1.14;letter-spacing:-.04em;font-weight:670}h2{font-size:22px;letter-spacing:-.02em}p,small,label{color:#4f6971}header p{margin-top:8px}label{font-size:14px;font-weight:600}select{font:inherit;color:#122f36;border:1px solid #b6c9c7;background:#fff;border-radius:6px;padding:8px;margin-left:6px;cursor:pointer}select:focus-visible,button:focus-visible{outline:3px solid #dc803f}
+section{margin-top:18px;border-top:1px solid #c6d9d6;padding-top:22px}.panels{display:grid;grid-template-columns:1fr 1.05fr;gap:4%;align-items:start}svg{width:100%;display:block}svg text{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#4f6971}svg .value{font-size:20px;font-weight:bold;fill:#006f61}svg .old{fill:#ab4d21}
+table{width:100%;border-collapse:collapse;margin:15px 0;font-size:15px;white-space:nowrap}th,td{text-align:right;padding:10px 5px;border-bottom:1px solid #d5e1df}th{font-size:13px;color:#4f6971;font-weight:600}th:first-child,td:first-child{text-align:left}td:last-child{color:#007567;font-weight:700}tr.selected{background:#dcefe9}td button{background:none;border:0;color:#163631;font:inherit;cursor:pointer;padding:0;font-weight:600}td button:hover{text-decoration:underline}#description{font-size:15px;min-height:48px}#gap{font-size:15px;line-height:1.5}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:18px 0 12px}figcaption{margin:0 0 8px;font-weight:600;font-size:15px}figcaption span{color:#007567}img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:4px}summary{cursor:pointer;font-weight:600}details p{margin-top:10px;max-width:85ch;font-size:15px}code{overflow-wrap:anywhere}
+@media(max-width:970px){.panels{grid-template-columns:1fr}.panels svg{max-width:540px;margin:auto}.panels{gap:0}.panels>div+div{margin-top:24px}.gallery{gap:12px}}
+@media(max-width:640px){body{padding:0 14px 25px}nav{align-items:flex-start;flex-direction:column}nav a{margin:0 12px 0 0}h2{font-size:20px}table{font-size:13px}td,th{padding:8px 3px}th{font-size:12px}.gallery{grid-template-columns:1fr;max-width:385px;margin:18px auto;gap:20px}svg text{font-size:18px}svg .value{font-size:23px}.line,.actions{gap:8px}select{padding:6px;margin-left:3px}}
+@media(max-width:370px){td,th{padding:8px 1px;font-size:11.5px}select{font-size:12px}}
+</style>
+<nav><strong>DuelGAN &nbsp; / &nbsp; PyTorch modernization</strong><div><a href="https://arxiv.org/abs/2101.07524">Paper</a><a href="../models.csv" download="models.csv">Scores CSV</a><a href="https://github.com/mikelmh025/DuelGAN">GitHub</a></div></nav>
+<header><div><h1>STL-10 benchmark</h1><p>Deep32 · 32 × 32 · 250 epochs · FID-5k ↓</p></div>
+<label>Method <select id="model"><option value="soft-arc">Soft Duel</option><option value="hard-arc">Hard Duel</option><option value="two">Two, no duel</option><option value="gan">Single D</option></select></label></header>
+<section class="panels">
+<div><h2 id="trend">Across versions</h2><svg viewBox="0 0 480 259" id="plot" role="img"></svg><p id="description"></p></div>
+<div><div class="line"><h2>Leaderboard</h2><label>Stage <select id="rank"><option value="rebuild">Rebuild</option><option value="bounded">Bounded</option><option value="ema" selected>+ EMA</option></select></label></div>
+<table><thead><tr><th>Method</th><th>Seed 0</th><th>Seed 1</th><th>Seed 2</th><th>Mean ± SD</th></tr></thead><tbody></tbody></table>
+<p id="gap" aria-live="polite"></p></div>
+</section>
+<section><div class="line"><h2 id="sample-title">Generated samples</h2><label>Training seed <select id="seed"><option>0</option><option>1</option><option>2</option></select></label></div>
+<div class="gallery"></div>
+<small>First 64 outputs in the same noise order for each training seed. Each FID uses all 5,000 generated images. Select a grid to save the original PNG.</small>
+</section>
+<section><details open><summary>What changed between versions?</summary>
+<p><b>Rebuild</b> uses the gradient-corrected implementation in this fork. Its peer variants sample independent pairs. <b>Bounded</b> caps the auxiliary student logits and computes the average over all independent pairs. The two controls have no peer term and are fresh training runs. <b>+ EMA</b> evaluates the same new trajectories using an exponential moving average of the generator.</p>
+<p>We compare the last checkpoint with the 5,000 labeled STL-10 training images, ignoring labels. Lower FID is better. The original <a href="https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136830290.pdf#page=12">ECCV paper</a> reports 51.37 for DuelGAN under best-checkpoint selection. That result is outside this ranking. Three seeds provide limited evidence of the order among close competitors.</p>
+</details></section>
+<script src="scores.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const methods={'soft-arc':'Soft Duel','hard-arc':'Hard Duel',two:'Two, no duel',gan:'Single D'};
+const stages={rebuild:'Rebuild',bounded:'Bounded',ema:'+ EMA'};
+const fmt=x=>x.toFixed(2);
+function update(){
+ const method=$('model').value, rank=$('rank').value, seed=+$('seed').value;
+ const all=Object.keys(stages).map(s=>scores[s][method].avg), [base,raw,final]=all;
+ const isDuel=method.endsWith('-arc');
+ const top=isDuel?40:50,step=isDuel?40:5;
+ const x=i=>100+162*i, y=v=>53+(v-top)*38/step;
+ const chart=$('plot');
+ $('trend').textContent=methods[method]+' across versions';
+ chart.setAttribute('aria-label','Mean FID, lower is better. '+all.map((v,i)=>Object.values(stages)[i]+' '+fmt(v)).join(', '));
+ let shapes='';
+ for(let j=0;j<=4;j++){
+ const v=top+step*j;shapes+='<path d="M 48 '+y(v)+' H 467" stroke="#d5e1df"/><text x="40" y="'+(y(v)+5)+'" text-anchor="end">'+v+'</text>'}
+ const points=all.map((v,i)=>x(i)+','+y(v)).join(' ');
+ shapes+='<polyline points="'+points+'" stroke-width="4" stroke-linejoin="round" fill="none" stroke="#007567"/>';
+ all.forEach((v,i)=>{
+ shapes+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="7" stroke="white" stroke-width="2" fill="'+(i?'#007567':'#bb5926')+'"/><text class="value '+(i?'':'old')+'" text-anchor="middle" x="'+(x(i)-(i===0&&isDuel?20:0))+'" y="'+(y(v)-21)+'">'+fmt(v)+'</text><text x="'+x(i)+'" y="242" text-anchor="middle">'+(i===1&&!isDuel?'Rerun':Object.values(stages)[i])+'</text>'});
+ chart.innerHTML=shapes;
+ $('description').textContent=(isDuel?'Bounding the peer loss and averaging pairs lowered mean FID by '+fmt(base-raw)+'. ':'These controls were retrained without a peer loss. ')+ 'EMA lowered it by another '+fmt(raw-final)+' on the same training runs.';
+ const order=Object.entries(scores[rank]).sort((a,b)=>a[1].avg-b[1].avg);
+ document.querySelector('tbody').innerHTML=order.map(([m,s])=>'<tr class="'+(m===method?'selected':'')+'"><td><button type="button" data-method="'+m+'" aria-pressed="'+(m===method)+'">'+methods[m]+'</button></td>'+s.values.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td>'+fmt(s.avg)+' ± '+fmt(s.sd)+'</td></tr>').join('');
+ const group=scores[rank],delta=group[method].avg-group.two.avg;
+ $('gap').textContent=method==='two'?'The two-discriminator control isolates the contribution of the duel loss.':methods[method]+' scores '+fmt(Math.abs(delta))+' points '+(delta<0?'below':'above')+' the two-discriminator control. It wins '+group[method].values.filter((v,i)=>v<group.two.values[i]).length+' of 3 paired seeds.';
+ $('sample-title').textContent=methods[method]+' samples';
+ document.querySelector('.gallery').innerHTML=Object.keys(stages).map(s=>{
+ const name=s+'-'+method+'-'+seed+'.png',path='samples/'+name;
+ const src=window.embedded?.[path]||path;
+ const label=s==='bounded'&&!isDuel?'Rerun':stages[s];
+ return '<figure><figcaption>'+label+'<span>FID '+fmt(scores[s][method].values[seed])+'</span></figcaption><a download="'+name+'" href="'+src+'"><img width="274" height="274" alt="'+methods[method]+' '+label+', seed '+seed+'" src="'+src+'"></a></figure>'}).join('');
+}
+document.querySelector('tbody').onclick=e=>{if(e.target.dataset.method){$('model').value=e.target.dataset.method; update();document.querySelector('button[aria-pressed=true]').focus({preventScroll:true})}};
+document.onchange=update;update();
+</script></html>

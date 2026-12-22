@@ -7,6 +7,23 @@
 
 [Paper](https://arxiv.org/abs/2101.07524) · [Original repository](https://github.com/UCSC-REAL/DuelGAN) · [Interactive benchmarks](https://mikelmh025.github.io/Minghao-web-page/labs/duelgan/) · [All results](modern/results.md) · [Publication](https://mikelmh025.github.io/Minghao-web-page/pub/#duel)
 
+## What changed when we revisited DuelGAN?
+
+Two of three Soft Duel runs lost most of their visual diversity during long training on STL-10. We kept the Deep32 generator, bounded the peer loss and replaced random independent pairings with their exact minibatch average. Both failed seeds recovered. Averaging generator weights improved all three runs further.
+
+![STL-10 FID falls from 185.11 for this fork’s soft-target rebuild to 59.52 with a bounded peer loss and 56.60 with EMA. The matched no-duel control scores 57.67.](modern/studies/board/progress.svg)
+
+**What the line measures.** All points use 250 epochs and final-checkpoint FID on 5,000 samples. The first point is our reconstructed soft variant. The [ECCV paper](https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136830290.pdf#page=12) reports 51.37 on STL-10 using best-checkpoint selection. We keep that number outside this comparison.
+
+**What the duel contributes.** With EMA on both sides, Soft Duel reached **56.60 ± 1.38** versus **57.67 ± 4.30** for two discriminators without the duel. It won two of three seeds. The small mean gap leaves the ranking uncertain. The stronger finding is that the two large failures disappeared.
+
+[Method and PyTorch example](modern/studies/README.md) · [Model zoo](modern/studies/models.csv) · [Related work](modern/studies/references.md) · [Ablation plan](modern/studies/references.md#the-next-experiment)
+
+Open [the offline leaderboard](modern/studies/board/index.html) in a browser after cloning. Select a method, stage and seed to compare sample grids. Run `python -m modern.zoo list` to inspect all 36 checkpoint entries. Weights are stored separately from Git.
+
+<details>
+<summary><b>Earlier benchmarks · Ring, grid, MNIST and Fashion-MNIST</b></summary>
+
 ![Generated samples on the ring and grid for one discriminator, two discriminators without a duel, and the two target variants](modern/samples.svg)
 
 *Seed 0 at 12,000 steps. Teal points are 512 generated samples per panel, clipped to the plot. Orange rings mark target centers. The summary below includes all three seeds.*
@@ -32,6 +49,11 @@ All four methods covered the eight ring modes at 12,000 steps. The hard-target m
 
 On [Fashion-MNIST](modern/fashion.csv), fixed hard targets had the lowest average distance (67.66 ± 18.72). They beat the single discriminator in all three paired seeds and beat the two-discriminator control in two. The opposite ranking on MNIST illustrates how sensitive this comparison is to the dataset.
 
+</details>
+
+<details>
+<summary><b>Earlier benchmarks · CIFAR-10 and STL-10 at 10 and 250 epochs</b></summary>
+
 ## CIFAR-10 and STL-10 · Does the duel help?
 
 The historical configuration selects a file called `dcgan_shallow`. Its active network uses fully connected layers. We kept that implementation and trained a convolutional counterpart under the same 10-epoch budget.
@@ -49,6 +71,23 @@ On STL-10, two discriminators without the duel had the lowest mean FID. The runs
 
 [Inspect CIFAR samples](https://mikelmh025.github.io/Minghao-web-page/labs/duelgan/#compare) · [24 CIFAR runs](modern/cifar.csv) · [12 STL runs](modern/stl10.csv) · [Train and evaluate](modern/protocol.md#cifar-10)
 
+### What changes after 250 epochs?
+
+We reran each configuration from scratch, stretching the schedule over the entire run. These are final-checkpoint FIDs on 5,000 samples per seed. Lower is better.
+
+| Objective | CIFAR-10 MLP | CIFAR-10 Conv | STL-10 Deep32 |
+| --- | ---: | ---: | ---: |
+| One discriminator | **243.11 ± 0.25** | 70.80 ± 2.66 | 68.71 ± 4.01 |
+| Two, no duel | 247.83 ± 3.96 | **68.87 ± 3.40** | **59.42 ± 1.95** |
+| Soft targets | 246.44 ± 3.45 | 70.48 ± 1.57 | 185.11 ± 100.17 |
+| Hard targets | 246.13 ± 3.14 | 71.58 ± 0.62 | 169.59 ± 81.25 |
+
+The early CIFAR-10 advantage disappeared. On STL-10, both peer variants lost to the two-discriminator control in every paired seed. On seed 1, the absolute discriminator loss logged at epoch end exceeded a million with hard targets. This motivated an [optional bounded peer loss](modern/studies/README.md).
+
+[36 long runs](modern/studies/rgb250.csv) · [Training protocol](modern/protocol.md#stl-10-and-the-longer-rgb-experiments)
+
+</details>
+
 ## Run locally
 
 Use Python 3.10+ and a compatible PyTorch and torchvision pair. The 2D study needs only PyTorch and the tests also use NumPy. The original root requirements describe the historical environment.
@@ -57,11 +96,11 @@ Use Python 3.10+ and a compatible PyTorch and torchvision pair. The 2D study nee
 git clone https://github.com/mikelmh025/DuelGAN.git
 cd DuelGAN
 python -m pip install -r modern/requirements.txt
-python -m unittest modern.test_duel modern.test_cifar
+python -m unittest modern.test_duel modern.test_cifar modern.test_bounded modern.test_board
 python -m modern.benchmark --tasks ring --steps 100 --seeds 0
 ```
 
-Reproduce the full study from the repository root. The first two commands run on CPU. MNIST downloads via torchvision and uses CUDA when available.
+Run the mixture and grayscale studies from the repository root. The first two commands run on CPU. MNIST downloads via torchvision and uses CUDA when available.
 
 ```bash
 python -m modern.benchmark --steps 3000 --out runs/short/metrics.csv
@@ -73,7 +112,7 @@ python -m modern.mnist --dataset fashion
 python -m modern.report
 ```
 
-The training commands write new data under `runs/`. The report command summarizes the committed [48 mixture runs](modern/mixtures.csv), [18 MNIST runs](modern/mnist.csv) and [24 CIFAR runs](modern/cifar.csv). See [the protocol](modern/protocol.md) for metrics, implementation choices and how to summarize new runs.
+The training commands write new data under `runs/`. The report command summarizes saved score tables. Use `python -m modern.board` to rebuild the chart and offline scoreboard data from the model index. See [the protocol](modern/protocol.md) for metrics, implementation choices and how to summarize new runs.
 
 ## Code changes and scope
 

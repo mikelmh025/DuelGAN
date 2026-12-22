@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 450" width="1160" height="450" role="img" aria-labelledby="title desc">
+<title id="title">DuelGAN on STL-10 at 250 epochs</title>
+<desc id="desc">Lower FID is plotted higher. The left panel tracks Soft Duel from the reconstruction to bounded training and EMA. The right panel shows the individual runs of all four EMA methods.</desc>
+<defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#19a18a" stop-opacity=".16"/><stop offset="1" stop-color="#19a18a" stop-opacity=".01"/></linearGradient></defs>
+<rect width="1160" height="450" rx="18" fill="#f6f9f8"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="34" y="39" fill="#007567" font-size="15" font-weight="700" text-anchor="start">STL-10    /    DEEP32    /    250 EPOCHS</text>
+<text x="1126" y="39" fill="#4f6971" font-size="16" font-weight="500" text-anchor="end">FID-5k    ·    Lower is better    ·    3 seeds</text>
+<path d="M34 60 L1126 60" stroke="#d5e1df" stroke-width="1"/>
+<text x="34" y="103" fill="#122f36" font-size="26" font-weight="700" text-anchor="start">Soft Duel across versions</text>
+<text x="639" y="103" fill="#122f36" font-size="26" font-weight="700" text-anchor="start">Final scores with EMA</text>
+<path d="M607 87 L607 386" stroke="#d5e1df" stroke-width="1"/>
+<text x="64" y="152.0" fill="#4f6971" font-size="14" font-weight="500" text-anchor="end">40</text>
+<path d="M80 196.6 L563 196.6" stroke="#d5e1df" stroke-width="1"/>
+<text x="64" y="201.6" fill="#4f6971" font-size="14" font-weight="500" text-anchor="end">80</text>
+<path d="M80 246.2 L563 246.2" stroke="#d5e1df" stroke-width="1"/>
+<text x="64" y="251.2" fill="#4f6971" font-size="14" font-weight="500" text-anchor="end">120</text>
+<path d="M80 295.8 L563 295.8" stroke="#d5e1df" stroke-width="1"/>
+<text x="64" y="300.8" fill="#4f6971" font-size="14" font-weight="500" text-anchor="end">160</text>
+<path d="M80 345.4 L563 345.4" stroke="#d5e1df" stroke-width="1"/>
+<text x="64" y="350.4" fill="#4f6971" font-size="14" font-weight="500" text-anchor="end">200</text>
+<polygon points="136,326.94 329,171.21 503,167.58 503,346 136,346" fill="url(#fill)"/>
+<polyline points="136,326.94 329,171.21 503,167.58" stroke="#007567" stroke-width="4" stroke-linejoin="round" fill="none"/>
+<circle cx="136" cy="326.94" r="8" fill="#bb5926" stroke="#f6f9f8" stroke-width="2"/>
+<text x="121" y="303.94" fill="#bb5926" font-size="23" font-weight="700" text-anchor="middle">185.11</text>
+<text x="136" y="378" fill="#4f6971" font-size="17" font-weight="600" text-anchor="middle">Rebuild</text>
+<circle cx="329" cy="171.21" r="8" fill="#007567" stroke="#f6f9f8" stroke-width="2"/>
+<text x="329" y="154.21" fill="#007567" font-size="23" font-weight="700" text-anchor="middle">59.52</text>
+<text x="329" y="378" fill="#4f6971" font-size="17" font-weight="600" text-anchor="middle">Bounded</text>
+<circle cx="503" cy="167.58" r="8" fill="#007567" stroke="#f6f9f8" stroke-width="2"/>
+<text x="503" y="150.58" fill="#007567" font-size="23" font-weight="700" text-anchor="middle">56.60</text>
+<text x="503" y="378" fill="#4f6971" font-size="17" font-weight="600" text-anchor="middle">+ EMA</text>
+<path d="M810 145 L810 345" stroke="#d5e1df" stroke-width="1"/>
+<text x="810" y="378" fill="#4f6971" font-size="14" font-weight="500" text-anchor="middle">52</text>
+<path d="M858 145 L858 345" stroke="#d5e1df" stroke-width="1"/>
+<text x="858" y="378" fill="#4f6971" font-size="14" font-weight="500" text-anchor="middle">56</text>
+<path d="M906 145 L906 345" stroke="#d5e1df" stroke-width="1"/>
+<text x="906" y="378" fill="#4f6971" font-size="14" font-weight="500" text-anchor="middle">60</text>
+<path d="M954 145 L954 345" stroke="#d5e1df" stroke-width="1"/>
+<text x="954" y="378" fill="#4f6971" font-size="14" font-weight="500" text-anchor="middle">64</text>
+<path d="M1002 145 L1002 345" stroke="#d5e1df" stroke-width="1"/>
+<text x="1002" y="378" fill="#4f6971" font-size="14" font-weight="500" text-anchor="middle">68</text>
+<text x="1124" y="139" fill="#4f6971" font-size="14" font-weight="500" text-anchor="end">Mean</text>
+<text x="640" y="175" fill="#007567" font-size="14" font-weight="600" text-anchor="start">01</text>
+<text x="675" y="175" fill="#007567" font-size="17" font-weight="650" text-anchor="start">Soft Duel</text>
+<path d="M851.13 169 L883.48 169" stroke="#007567" stroke-width="2"/>
+<circle cx="851.13" cy="163" r="5.7" fill="#007567" stroke="#f6f9f8" stroke-width="2"/>
+<circle cx="883.48" cy="169" r="5.7" fill="#007567" stroke="#f6f9f8" stroke-width="2"/>
+<circle cx="860.93" cy="175" r="5.7" fill="#007567" stroke="#f6f9f8" stroke-width="2"/>
+<text x="1124" y="175" fill="#007567" font-size="20" font-weight="700" text-anchor="end">56.60</text>
+<text x="640" y="226" fill="#4f6971" font-size="14" font-weight="600" text-anchor="start">02</text>
+<text x="675" y="226" fill="#4f6971" font-size="17" font-weight="500" text-anchor="start">Hard Duel</text>
+<path d="M854.2 220 L892.96 220" stroke="#4f6971" stroke-width="2"/>
+<circle cx="892.96" cy="220" r="5.7" fill="#4f6971" stroke="#f6f9f8" stroke-width="2"/>
+<circle cx="854.2" cy="220" r="5.7" fill="#4f6971" stroke="#f6f9f8" stroke-width="2"/>
+<circle cx="873.6" cy="220" r="5.7" fill="#4f6971" stroke="#f6f9f8" stroke-width="2"/>
+<text x="1124" y="226" fill="#4f6971" font-size="20" font-weight="700" text-anchor="end">57.30</text>
+<text x="640" y="277" fill="#4f6971" font-size="14" font-weight="600" text-anchor="start">03</text>
+<text x="675" y="277" fill="#4f6971" font-size="17" font-weight="500" text-anchor="start">Two, no duel</text>
+<path d="M835.5 271 L935.48 271" stroke="#4f6971" stroke-width="2"/>
+<circle cx="935.48" cy="271" r="5.7" fill="#4f6971" stroke="#f6f9f8" stroke-width="2"/>
+<circle cx="835.5" cy="271" r="5.7" fill="#4f6971" stroke="#f6f9f8" stroke-width="2"/>
+<circle cx="863.26" cy="271" r="5.7" fill="#4f6971" stroke="#f6f9f8" stroke-width="2"/>
+<text x="1124" y="277" fill="#4f6971" font-size="20" font-weight="700" text-anchor="end">57.67</text>
+<text x="640" y="328" fill="#4f6971" font-size="14" font-weight="600" text-anchor="start">04</text>
+<text x="675" y="328" fill="#4f6971" font-size="17" font-weight="500" text-anchor="start">Single D</text>
+<path d="M923.78 322 L953.51 322" stroke="#4f6971" stroke-width="2"/>
+<circle cx="951.39" cy="316" r="5.7" fill="#4f6971" stroke="#f6f9f8" stroke-width="2"/>
+<circle cx="953.51" cy="328" r="5.7" fill="#4f6971" stroke="#f6f9f8" stroke-width="2"/>
+<circle cx="923.78" cy="322" r="5.7" fill="#4f6971" stroke="#f6f9f8" stroke-width="2"/>
+<text x="1124" y="328" fill="#4f6971" font-size="20" font-weight="700" text-anchor="end">63.07</text>
+<path d="M34 398 L1126 398" stroke="#d5e1df" stroke-width="1"/>
+<text x="34" y="430" fill="#4f6971" font-size="15" font-weight="500" text-anchor="start">Rebuild = sampled soft loss in this fork. The ECCV paper used a different protocol.</text>
+<text x="1126" y="430" fill="#4f6971" font-size="15" font-weight="500" text-anchor="end">Each dot at right is one run.</text>
+</g></svg>

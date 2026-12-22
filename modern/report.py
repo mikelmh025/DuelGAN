@@ -5,7 +5,7 @@ from pathlib import Path
 from statistics import mean, stdev
 
 
-def report(path, keys, metrics, prec):
+def report(path, keys, metrics, prec, seeds=(0, 1, 2)):
     by = defaultdict(dict)
     with path.open() as stream:
         for row in csv.DictReader(stream):
@@ -16,8 +16,8 @@ def report(path, keys, metrics, prec):
     print('| ' + ' | '.join(keys+metrics) + ' |')
     print('|' + ' --- |'*len(keys) + ' ---: |'*len(metrics))
     for group, rows in sorted(by.items()):
-        if set(rows) != {'0', '1', '2'}:
-            raise ValueError("Expected three paired seeds")
+        if set(rows) != set(map(str, seeds)):
+            raise ValueError(f"Expected paired seeds {list(seeds)}")
         cells = list(group)
         for field in metrics:
             x = [float(row[field]) for row in rows.values()]
@@ -42,3 +42,17 @@ if __name__ == "__main__":
     if (folder/'stl10.csv').is_file():
         print("\n## STL-10\n")
         report(folder/'stl10.csv', ['architecture', 'method', 'epochs', 'samples'], ['fid'], 2)
+
+    if (folder/'studies/rgb250.csv').is_file():
+        print("\n## RGB at 250 epochs\n")
+        report(folder/'studies/rgb250.csv', ['dataset', 'architecture', 'method', 'epochs', 'samples'], ['fid'], 2)
+
+    for split, seeds in [('pilot', range(3)), ('validation', range(3, 8))]:
+        path = folder/'studies'/f'{split}.csv'
+        if path.is_file():
+            print(f"\n## Mixture {split} · 12,000 steps · seeds {seeds.start}–{seeds.stop-1}\n")
+            report(path, ['task', 'method', 'duel', 'beta'], ['sliced_w1', 'good'], 4, seeds)
+
+    if (folder/'studies/stl-soft.csv').is_file():
+        print("\n## STL-10 soft targets · 250 epochs\n")
+        report(folder/'studies/stl-soft.csv', ['method', 'duel', 'weights'], ['fid'], 2)

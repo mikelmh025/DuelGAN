@@ -1,5 +1,6 @@
 """CIFAR-10 and STL-10 experiments with checkpointed training and separate FID evaluation."""
 import argparse
+import copy
 import csv
 import json
 import math
@@ -46,34 +47,83 @@ def make_discriminator(arch):
                          nn.Conv2d(256, 1, 4), nn.Flatten())
 
 
+def augment_view(x, rng):
+    """Per-example reflected translations and mild photometric jitter."""
+    n, c, h, w = x.shape
+    pad = 4
+    offsets = torch.randint(2 * pad + 1, (2, n, 1, 1), device=x.device, generator=rng)
+    y = torch.arange(h, device=x.device)[None, :, None] + offsets[0]
+    col = torch.arange(w, device=x.device)[None, None, :] + offsets[1]
+    indices = (y * (w + 2 * pad) + col).flatten(1)
+    padded = F.pad(x, (pad,) * 4, mode='reflect').flatten(2)
+    crop = padded.gather(2, indices[:, None].expand(-1, c, -1)).view_as(x)
+    b, k = torch.rand(2, n, 1, 1, 1, device=x.device, generator=rng) - .5
+    return crop * (1 + .4 * k) + .2 * b
+
+
+def view_logits(ds, x, views, streams):
+    """Preserve sample order across peers and the gradient to fake images."""
+    if views == 'none':
+        return torch.stack([d(x) for d in ds])
+    if views == 'shared':
+        view = augment_view(x, streams[0])
+        return torch.stack([d(view) for d in ds])
+    if views != 'independent':
+        raise ValueError(views)
+    return torch.stack([d(augment_view(x, streams[i])) for i, d in enumerate(ds)])
+
+
 def atomic_save(state, path):
     temporary = path.with_suffix('.tmp')
     torch.save(state, temporary)
     temporary.replace(path)
 
 
-def train(data, method, seed, epochs, folder, arch, resume=False, interval=10):
+@torch.no_grad()
+def update_ema(average, generator, step, half_life_kimg):
+    # Ramp up the half-life to suppress initial random weights. Include BN
+    # running moments, which are part of the generator at inference time.
+    seen = step * 64
+    half_life = min(half_life_kimg * 1000, seen * 0.05)
+    weight = 1 - 0.5 ** (64 / half_life)
+    for dst, src in zip(average.state_dict().values(), generator.state_dict().values()):
+        if dst.is_floating_point():
+            dst.lerp_(src, weight)
+        else:
+            dst.copy_(src)
+
+
+def train(data, method, seed, epochs, folder, arch, resume=False, interval=10,
+          *, bounded=False, beta=.5, ema_kimg=0., views='none'):
     device = data.device
     output = folder / f"{method}-{seed}.pt"
     checkpoint = folder / f"{method}-{seed}.resume.pt"
-    if resume and output.is_file():
+    ema_path = folder / f"{method}-{seed}.ema.pt"
+    if resume and output.is_file() and (not ema_kimg or ema_path.is_file()):
         print("Already complete", method, seed, flush=True)
         return
     torch.manual_seed(seed)
     g = make_generator(arch).to(device)
+    ema = copy.deepcopy(g).eval().requires_grad_(False) if ema_kimg else None
     ds = nn.ModuleList(make_discriminator(arch) for _ in range(METHODS[method])).to(device)
     opt_g, opt_d = (torch.optim.Adam(net.parameters(), lr=1e-4, betas=(0., .99))
                     for net in (g, ds))
     rng, peer = [torch.Generator(device=device).manual_seed(seed+i) for i in (11, 22)]
+    streams = [torch.Generator(device=device).manual_seed(seed+i) for i in (44, 55)] if views != 'none' else []
     first = 0
     if resume and checkpoint.exists():
         state = torch.load(checkpoint, map_location='cpu', weights_only=True)
         first = state['next_epoch']
         for name, obj in [('g', g), ('ds', ds), ('opt_g', opt_g), ('opt_d', opt_d)]:
             obj.load_state_dict(state[name])
+        if ema is not None:
+            ema.load_state_dict(state['ema'])
         rng.set_state(state['rng'])
         peer.set_state(state['peer'])
+        for i, stream in enumerate(streams):
+            stream.set_state(state['view_rng'][i])
         del state
+    step = first * (len(data) // 64)
     start = time.monotonic()
     for epoch in range(first, epochs):
         progress = epoch/epochs
@@ -88,16 +138,20 @@ def train(data, method, seed, epochs, folder, arch, resume=False, interval=10):
             fake = g(z)
             opt_d.zero_grad(set_to_none=True)
             batch = torch.cat((real, fake.detach()))
-            logits = torch.stack([d(batch) for d in ds])
-            loss = discriminator_loss(logits, .3*scale, .5*scale, method.split('-')[0], peer)
+            logits = view_logits(ds, batch, views, streams)
+            loss = discriminator_loss(logits, .3*scale, beta*scale, method.split('-')[0],
+                                      peer, bounded=bounded)
             loss.backward()
             opt_d.step()
             ds.requires_grad_(False)
             opt_g.zero_grad(set_to_none=True)
-            objective = F.softplus(-torch.stack([d(fake) for d in ds])).mean()
+            objective = F.softplus(-view_logits(ds, fake, views, streams)).mean()
             objective.backward()
             opt_g.step()
             ds.requires_grad_(True)
+            step += 1
+            if ema is not None:
+                update_ema(ema, g, step, ema_kimg)
         values = loss.item(), objective.item()
         if not all(map(math.isfinite, values)):
             raise FloatingPointError(f"Nonfinite loss at epoch {epoch+1}")
@@ -105,7 +159,11 @@ def train(data, method, seed, epochs, folder, arch, resume=False, interval=10):
         if resume and (epoch+1) % interval == 0 and epoch+1 < epochs:
             atomic_save(dict(next_epoch=epoch+1, g=g.state_dict(), ds=ds.state_dict(),
                              opt_g=opt_g.state_dict(), opt_d=opt_d.state_dict(),
+                             ema=ema.state_dict() if ema is not None else None,
+                             view_rng=[stream.get_state() for stream in streams],
                              rng=rng.get_state(), peer=peer.get_state()), checkpoint)
+    if ema is not None:
+        atomic_save(ema.state_dict(), ema_path)
     atomic_save(g.state_dict(), output)
     checkpoint.unlink(missing_ok=True)
 
@@ -121,7 +179,8 @@ def evaluate(data, args):
     rng = torch.Generator(device=device).manual_seed(2025)
     ids = torch.randperm(len(data), generator=rng, device=device)[:args.count]
     ref = features(data[ids].float()/255)
-    with (args.out/'scores.csv').open('w', newline='') as f:
+    suffix = '.ema' if args.use_ema else ''
+    with (args.out/f'scores{suffix}.csv').open('w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['method','seed','epochs','samples','fid'])
         for seed in args.seeds:
@@ -129,10 +188,10 @@ def evaluate(data, args):
             z = torch.rand(args.count, 100, device=device, generator=rng)*2-1
             for method in args.methods:
                 g = make_generator(args.arch).to(device).eval()
-                g.load_state_dict(torch.load(args.out/f"{method}-{seed}.pt",
+                g.load_state_dict(torch.load(args.out/f"{method}-{seed}{suffix}.pt",
                                              map_location=device, weights_only=True))
                 images = torch.cat([(g(b)+1)/2 for b in z.split(256)])
-                save_image(images[:64], args.out/f"{method}-{seed}.png")
+                save_image(images[:64], args.out/f"{method}-{seed}{suffix}.png")
                 fid = distance(ref, features(images))
                 if not math.isfinite(fid):
                     raise FloatingPointError('Nonfinite FID')
@@ -156,13 +215,21 @@ def load_images(dataset, root):
 
 def check_protocol(args):
     identity = dict(architecture=args.arch, dataset=args.dataset, epochs=args.epochs)
+    if getattr(args, 'bounded', False):
+        identity['duel'] = 'bounded4-all-pairs'
+    if getattr(args, 'beta', .5) != .5:
+        identity['beta'] = args.beta
+    if getattr(args, 'ema_kimg', 0):
+        identity['ema_kimg'] = args.ema_kimg
+    if getattr(args, 'views', 'none') != 'none':
+        identity['views'] = args.views
     path = args.out/'protocol.json'
     if path.exists():
         if json.loads(path.read_text()) != identity:
             raise ValueError("Use a different output directory for each training protocol")
     elif any(args.out.glob('*.pt')):
-        if not args.evaluate:
-            raise ValueError("Cannot resume an unversioned run")
+        if not args.evaluate or len(identity) > 3:
+            raise ValueError("Unversioned checkpoints only support legacy evaluation")
     elif not args.evaluate:
         path.write_text(json.dumps(identity) + '\n')
 
@@ -179,8 +246,18 @@ if __name__ == '__main__':
     p.add_argument('--out', type=Path)
     p.add_argument('--count', type=int, default=5000)
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
+    p.add_argument('--views', choices=['none', 'shared', 'independent'], default='none',
+                   help='Differentiable augmentation for both discriminator and generator steps')
+    p.add_argument('--bounded', action='store_true', help='Use bounded duel logits and exact batch marginals')
+    p.add_argument('--beta', type=float, default=.5, help='Peak weight of the duel term')
+    p.add_argument('--ema-kimg', type=float, default=0., help='Generator EMA half-life in thousands of images (0 disables)')
+    p.add_argument('--use-ema', action='store_true', help='Evaluate EMA weights into scores.ema.csv')
     p.add_argument('--evaluate', action='store_true')
     args = p.parse_args()
+    if not all(math.isfinite(x) and x >= 0 for x in (args.beta, args.ema_kimg)):
+        p.error('Expected finite nonnegative beta and EMA half-life')
+    if args.use_ema and not (args.evaluate and args.ema_kimg):
+        p.error('--use-ema needs --evaluate and a positive --ema-kimg')
     stl = args.dataset == 'stl10'
     args.arch = args.arch or ('deep32' if stl else 'mlp')
     args.out = args.out or Path('runs/stl10' if stl else 'runs/cifar')
@@ -197,4 +274,5 @@ if __name__ == '__main__':
     else:
         for seed in args.seeds:
             for method in args.methods:
-                train(data, method, seed, args.epochs, args.out, args.arch, args.resume)
+                train(data, method, seed, args.epochs, args.out, args.arch, args.resume,
+                      bounded=args.bounded, beta=args.beta, ema_kimg=args.ema_kimg, views=args.views)

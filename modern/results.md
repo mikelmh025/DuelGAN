@@ -62,3 +62,64 @@
 | deep32 | hard-arc | 10 | 5000 | 195.71 ± 6.42 |
 | deep32 | soft-arc | 10 | 5000 | 191.30 ± 15.38 |
 | deep32 | two | 10 | 5000 | 175.36 ± 13.71 |
+
+## RGB at 250 epochs
+
+| dataset | architecture | method | epochs | samples | fid |
+| --- | --- | --- | --- | --- | ---: |
+| cifar10 | conv | gan | 250 | 5000 | 70.80 ± 2.66 |
+| cifar10 | conv | hard-arc | 250 | 5000 | 71.58 ± 0.62 |
+| cifar10 | conv | soft-arc | 250 | 5000 | 70.48 ± 1.57 |
+| cifar10 | conv | two | 250 | 5000 | 68.87 ± 3.40 |
+| cifar10 | mlp | gan | 250 | 5000 | 243.11 ± 0.25 |
+| cifar10 | mlp | hard-arc | 250 | 5000 | 246.13 ± 3.14 |
+| cifar10 | mlp | soft-arc | 250 | 5000 | 246.44 ± 3.45 |
+| cifar10 | mlp | two | 250 | 5000 | 247.83 ± 3.96 |
+| stl10 | deep32 | gan | 250 | 5000 | 68.71 ± 4.01 |
+| stl10 | deep32 | hard-arc | 250 | 5000 | 169.59 ± 81.25 |
+| stl10 | deep32 | soft-arc | 250 | 5000 | 185.11 ± 100.17 |
+| stl10 | deep32 | two | 250 | 5000 | 59.42 ± 1.95 |
+
+## Mixture pilot · 12,000 steps · seeds 0–2
+
+| task | method | duel | beta | sliced_w1 | good |
+| --- | --- | --- | --- | ---: | ---: |
+| grid | hard | bounded4-all-pairs | 0.25 | 0.2799 ± 0.0363 | 0.2304 ± 0.0382 |
+| grid | hard | bounded4-all-pairs | 0.5 | 0.2549 ± 0.0178 | 0.2548 ± 0.0638 |
+| grid | soft | bounded4-all-pairs | 0.25 | 0.3298 ± 0.0291 | 0.1820 ± 0.0398 |
+| grid | soft | bounded4-all-pairs | 0.5 | 0.3118 ± 0.0229 | 0.1723 ± 0.0206 |
+| ring | hard | bounded4-all-pairs | 0.25 | 0.1035 ± 0.0058 | 0.9308 ± 0.0057 |
+| ring | hard | bounded4-all-pairs | 0.5 | 0.0824 ± 0.0101 | 0.9357 ± 0.0033 |
+| ring | soft | bounded4-all-pairs | 0.25 | 0.0753 ± 0.0192 | 0.9377 ± 0.0019 |
+| ring | soft | bounded4-all-pairs | 0.5 | 0.0704 ± 0.0155 | 0.9376 ± 0.0019 |
+
+## Mixture validation · 12,000 steps · seeds 3–7
+
+| task | method | duel | beta | sliced_w1 | good |
+| --- | --- | --- | --- | ---: | ---: |
+| grid | gan | none |  | 0.3542 ± 0.0191 | 0.1403 ± 0.0645 |
+| grid | hard | bounded4-all-pairs | 0.25 | 0.2924 ± 0.0265 | 0.1947 ± 0.0745 |
+| grid | hard | bounded4-all-pairs | 0.5 | 0.2680 ± 0.0571 | 0.2396 ± 0.0860 |
+| grid | hard | sampled | 0.5 | 0.2415 ± 0.0529 | 0.2241 ± 0.0924 |
+| grid | soft | bounded4-all-pairs | 0.25 | 0.3270 ± 0.0429 | 0.2024 ± 0.0782 |
+| grid | soft | bounded4-all-pairs | 0.5 | 0.3190 ± 0.0371 | 0.1892 ± 0.0744 |
+| grid | soft | sampled | 0.5 | 0.3179 ± 0.0230 | 0.1609 ± 0.0666 |
+| grid | two | none |  | 0.3362 ± 0.0287 | 0.1822 ± 0.0754 |
+| ring | gan | none |  | 0.0827 ± 0.0233 | 0.9288 ± 0.0030 |
+| ring | hard | bounded4-all-pairs | 0.25 | 0.0818 ± 0.0101 | 0.9286 ± 0.0074 |
+| ring | hard | bounded4-all-pairs | 0.5 | 0.0831 ± 0.0159 | 0.9321 ± 0.0065 |
+| ring | hard | sampled | 0.5 | 0.0861 ± 0.0123 | 0.9263 ± 0.0107 |
+| ring | soft | bounded4-all-pairs | 0.25 | 0.0991 ± 0.0194 | 0.9265 ± 0.0143 |
+| ring | soft | bounded4-all-pairs | 0.5 | 0.0937 ± 0.0232 | 0.9170 ± 0.0246 |
+| ring | soft | sampled | 0.5 | 0.0945 ± 0.0180 | 0.9262 ± 0.0110 |
+| ring | two | none |  | 0.0841 ± 0.0162 | 0.9291 ± 0.0076 |
+
+## STL-10 soft targets · 250 epochs
+
+| method | duel | weights | fid |
+| --- | --- | --- | ---: |
+| soft-arc | bounded4-all-pairs | ema | 56.60 ± 1.38 |
+| soft-arc | bounded4-all-pairs | raw | 59.52 ± 2.10 |
+| soft-arc | sampled | raw | 185.11 ± 100.17 |
+| two | none | ema | 57.67 ± 4.30 |
+| two | none | raw | 60.07 ± 6.65 |
