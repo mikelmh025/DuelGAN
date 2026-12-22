@@ -35,10 +35,15 @@ def locate(row, root):
 
 def sample(path, noise_seed, out):
     import torch
-    from PIL import Image
     from gan_training.models.dcgan_deep32 import Generator
     model = Generator(1, "unconditional", z_dim=100).eval()
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    save_grid(model, noise_seed, out)
+
+
+def save_grid(model, noise_seed, out):
+    import torch
+    from PIL import Image
     with torch.inference_mode():
         z = 2 * torch.rand((64, 100), generator=torch.Generator().manual_seed(noise_seed)) - 1
         batch = model(z)

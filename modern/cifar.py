@@ -13,28 +13,14 @@ from torch.nn import functional as F
 from torchvision.datasets import CIFAR10, STL10
 from torchvision.utils import save_image
 
-from gan_training.models.dcgan_shallow import Discriminator, Generator
+from gan_training.models.dcgan_shallow import Discriminator
 from gan_training.models import dcgan_deep32
 from .benchmark import discriminator_loss
 from .objectives import RELATIVE, classic_d, classic_g
 from .zoo import CLASSICS
+from .generators import make_generator
 
 METHODS = {'gan': 1, 'two': 2, 'soft-arc': 2, 'hard-arc': 2}
-
-
-def make_generator(arch):
-    if arch == 'deep32':
-        return dcgan_deep32.Generator(1, 'unconditional', z_dim=100)
-    if arch == 'mlp':
-        return Generator(1, 'unconditional')
-    return nn.Sequential(nn.Unflatten(1, (100, 1, 1)),
-                         nn.ConvTranspose2d(100, 256, 4, bias=False),
-                         nn.BatchNorm2d(256), nn.ReLU(),
-                         nn.ConvTranspose2d(256, 128, 4, 2, 1, bias=False),
-                         nn.BatchNorm2d(128), nn.ReLU(),
-                         nn.ConvTranspose2d(128, 64, 4, 2, 1, bias=False),
-                         nn.BatchNorm2d(64), nn.ReLU(),
-                         nn.ConvTranspose2d(64, 3, 4, 2, 1), nn.Tanh())
 
 
 def make_discriminator(arch):

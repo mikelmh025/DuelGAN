@@ -5,13 +5,26 @@
 **ECCV 2022** · Jiaheng Wei\*, Minghao Liu\*, Jiahao Luo, Andrew Zhu, James Davis, Yang Liu<br>
 \* Equal contribution
 
-[Paper](https://arxiv.org/abs/2101.07524) · [Original repository](https://github.com/UCSC-REAL/DuelGAN) · [Interactive benchmarks](https://mikelmh025.github.io/Minghao-web-page/labs/duelgan/) · [All results](modern/results.md) · [Publication](https://mikelmh025.github.io/Minghao-web-page/pub/#duel)
+[Paper](https://arxiv.org/abs/2101.07524) · [Original repository](https://github.com/UCSC-REAL/DuelGAN) · [Interactive benchmarks](https://mikelmh025.github.io/Minghao-web-page/labs/duelgan/) · [Hugging Face weights](https://huggingface.co/mikelmh025/DuelGAN) · [v1.0.0](https://github.com/mikelmh025/DuelGAN/releases/tag/v1.0.0) · [Results](modern/results.md) · [Publication](https://mikelmh025.github.io/Minghao-web-page/pub/#duel)
 
 ## What changed when we revisited DuelGAN?
 
 **Soft Duel climbed from 8th to 3rd among ten methods on STL-10.** In our reconstruction, two of three seeds produced nearly repetitive images. Bounding the auxiliary logits and averaging over independent pairs brought mean FID from 185.11 to 59.52. Averaging generator weights lowered it to **56.60**. WGAN-GP (51.15) and RSGAN (54.77) finished ahead.
 
 [![Soft Duel rises from eighth to third with bounded training and stays third with EMA.](modern/studies/ten/rank.svg)](modern/studies/ten/README.md)
+
+### Generate 64 images on CPU
+
+Use Python 3.10+ with the [18 pretrained generators](https://huggingface.co/mikelmh025/DuelGAN). No training data or GPU is needed. The sampler downloads one SafeTensors file from a pinned revision and checks its SHA-256 before loading.
+
+```bash
+git clone --depth 1 --branch v1.0.0 https://github.com/mikelmh025/DuelGAN.git
+cd DuelGAN
+python -m pip install torch safetensors pillow numpy
+python -m modern.pretrained --model stl10-soft --seed 0 --noise-seed 42 --out sample.png
+```
+
+Choose `stl10-soft`, `stl10-hard`, `stl10-soft-independent`, `stl10-soft-shared`, `cifar10-soft` or `cifar10-hard`. Each has three training seeds (0–2). Change `--noise-seed` for new images from the same weights. [Preview the default grid](https://huggingface.co/mikelmh025/DuelGAN/blob/main/samples.png) · [Scores and checksums](modern/studies/generators.csv)
 
 <details>
 <summary>All ten methods, three stages and final scores by seed</summary>
@@ -48,7 +61,7 @@ The six single-discriminator additions reuse their raw checkpoints in the first 
 
 [Method and PyTorch example](modern/studies/README.md) · [Model zoo](modern/studies/models.csv) · [Ten-method protocol](modern/studies/classics.md) · [Related work](modern/studies/references.md) · [Augmentation results](modern/studies/README.md#independent-versus-shared-views)
 
-Open [the original four-method leaderboard](modern/studies/board/index.html) in a browser after cloning. Select a method, stage and seed to compare sample grids. Run `python -m modern.zoo list` to inspect the original 36 checkpoint entries. Use `python -m modern.zoo list --classics modern/studies/ten/classics.csv` for the 36 additional entries. Weights are stored separately from Git.
+Open [the original four-method leaderboard](modern/studies/board/index.html) in a browser after cloning. Select a method, stage and seed to compare sample grids. Run `python -m modern.zoo list` to inspect the original 36 checkpoint entries. Use `python -m modern.zoo list --classics modern/studies/ten/classics.csv` for the 36 additional entries. The two indexes refer to original training artifacts. Use the sampler above for the public EMA exports.
 
 <details>
 <summary><b>Earlier benchmarks · Ring, grid, MNIST and Fashion-MNIST</b></summary>
@@ -127,7 +140,7 @@ Use Python 3.10+ and a compatible PyTorch and torchvision pair. The 2D study nee
 git clone https://github.com/mikelmh025/DuelGAN.git
 cd DuelGAN
 python -m pip install -r modern/requirements.txt
-python -m unittest modern.test_duel modern.test_cifar modern.test_bounded modern.test_board
+python -m unittest discover -s modern -t .
 python -m modern.benchmark --tasks ring --steps 100 --seeds 0
 ```
 

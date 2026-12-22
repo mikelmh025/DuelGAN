@@ -128,7 +128,9 @@ python -m modern.zoo list
 python -m modern.board --standalone runs/DuelGAN-STL10.html
 ```
 
-The 36 exact training artifacts are local to the experiment and have no public download in this checkout. When those artifacts are present under `runs/zoo` or another directory passed via `--root`, use the commands below. Sampling checks the file hash, loads a tensor-only state dictionary on CPU and draws new noise. The published grids in the scorecard were drawn on CUDA during evaluation.
+[Hugging Face](https://huggingface.co/mikelmh025/DuelGAN) hosts 18 SafeTensors exports of final DuelGAN EMA weights. The [public manifest](generators.csv) includes the six STL-10 Duel generators from the four-method study, six additional view variants and six CIFAR-10 generators. It records both the original and exported file hashes. Use [the v1.0.0 sampler](../../README.md#generate-64-images-on-cpu) for these exports.
+
+The following archive commands use the original 36 PyTorch files. When those artifacts are present under `runs/zoo` or another directory passed via `--root`, use the commands below. Sampling checks the file hash, loads a tensor-only state dictionary on CPU and draws new noise. The published grids in the scorecard were drawn on CUDA during evaluation.
 
 ```bash
 python -m modern.zoo verify

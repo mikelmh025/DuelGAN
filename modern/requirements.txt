@@ -2,3 +2,5 @@ torch>=2.3
 torchvision>=0.18
 numpy>=1.24
 pytorch-fid==0.3.0
+safetensors>=0.4
+pillow>=9
