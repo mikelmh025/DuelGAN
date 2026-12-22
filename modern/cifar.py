@@ -16,6 +16,8 @@ from torchvision.utils import save_image
 from gan_training.models.dcgan_shallow import Discriminator, Generator
 from gan_training.models import dcgan_deep32
 from .benchmark import discriminator_loss
+from .objectives import RELATIVE, classic_d, classic_g
+from .zoo import CLASSICS
 
 METHODS = {'gan': 1, 'two': 2, 'soft-arc': 2, 'hard-arc': 2}
 
@@ -95,6 +97,9 @@ def update_ema(average, generator, step, half_life_kimg):
 
 def train(data, method, seed, epochs, folder, arch, resume=False, interval=10,
           *, bounded=False, beta=.5, ema_kimg=0., views='none'):
+    classic = method in CLASSICS
+    if classic and (bounded or beta != .5 or views != 'none'):
+        raise ValueError("Classic controls use the base protocol without duel or view options")
     device = data.device
     output = folder / f"{method}-{seed}.pt"
     checkpoint = folder / f"{method}-{seed}.resume.pt"
@@ -105,7 +110,7 @@ def train(data, method, seed, epochs, folder, arch, resume=False, interval=10,
     torch.manual_seed(seed)
     g = make_generator(arch).to(device)
     ema = copy.deepcopy(g).eval().requires_grad_(False) if ema_kimg else None
-    ds = nn.ModuleList(make_discriminator(arch) for _ in range(METHODS[method])).to(device)
+    ds = nn.ModuleList(make_discriminator(arch) for _ in range(1 if classic else METHODS[method])).to(device)
     opt_g, opt_d = (torch.optim.Adam(net.parameters(), lr=1e-4, betas=(0., .99))
                     for net in (g, ds))
     rng, peer = [torch.Generator(device=device).manual_seed(seed+i) for i in (11, 22)]
@@ -139,13 +144,23 @@ def train(data, method, seed, epochs, folder, arch, resume=False, interval=10,
             opt_d.zero_grad(set_to_none=True)
             batch = torch.cat((real, fake.detach()))
             logits = view_logits(ds, batch, views, streams)
-            loss = discriminator_loss(logits, .3*scale, beta*scale, method.split('-')[0],
-                                      peer, bounded=bounded)
+            if classic:
+                loss = classic_d(method, logits[0], ds[0], batch, peer)
+            else:
+                loss = discriminator_loss(logits, .3*scale, beta*scale, method.split('-')[0],
+                                          peer, bounded=bounded)
             loss.backward()
             opt_d.step()
             ds.requires_grad_(False)
             opt_g.zero_grad(set_to_none=True)
-            objective = F.softplus(-view_logits(ds, fake, views, streams)).mean()
+            fake_scores = view_logits(ds, fake, views, streams)
+            if classic:
+                # The discriminator changed since the D step. Recompute the
+                # real reference for relativistic losses with the new weights.
+                reference = ds[0](real) if method in RELATIVE else None
+                objective = classic_g(method, fake_scores[0], reference)
+            else:
+                objective = F.softplus(-fake_scores).mean()
             objective.backward()
             opt_g.step()
             ds.requires_grad_(True)
@@ -236,7 +251,7 @@ def check_protocol(args):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--methods', nargs='+', choices=list(METHODS), default=list(METHODS))
+    p.add_argument('--methods', nargs='+', choices=[*METHODS, *CLASSICS], default=list(METHODS))
     p.add_argument('--seeds', nargs='+', type=int, default=[0])
     p.add_argument('--dataset', choices=['cifar10', 'stl10'], default='cifar10')
     p.add_argument('--arch', choices=['mlp','conv','deep32'])
@@ -258,6 +273,9 @@ if __name__ == '__main__':
         p.error('Expected finite nonnegative beta and EMA half-life')
     if args.use_ema and not (args.evaluate and args.ema_kimg):
         p.error('--use-ema needs --evaluate and a positive --ema-kimg')
+    if set(args.methods).intersection(CLASSICS) and (
+            args.bounded or args.beta != .5 or args.views != 'none'):
+        p.error('Classic controls require the base protocol without duel or view options')
     stl = args.dataset == 'stl10'
     args.arch = args.arch or ('deep32' if stl else 'mlp')
     args.out = args.out or Path('runs/stl10' if stl else 'runs/cifar')

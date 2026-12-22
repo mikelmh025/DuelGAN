@@ -9,13 +9,16 @@ INDEX = Path(__file__).with_name("studies") / "models.csv"
 BASE = Path("runs/zoo")
 METHODS = ("gan", "two", "hard-arc", "soft-arc")
 STAGES = ("rebuild", "bounded", "ema")
+CLASSIC_NAMES = {"hinge": "Hinge", "lsgan": "LSGAN", "rsgan": "RSGAN",
+                 "ragan": "RaGAN", "ralsgan": "RaLSGAN", "wgan-gp": "WGAN-GP"}
+CLASSICS = tuple(CLASSIC_NAMES)
 
 
-def index(path=INDEX):
+def index(path=INDEX, *, stages=STAGES, methods=METHODS):
     with path.open() as f:
         rows = list(csv.DictReader(f))
     by_key = {(r["stage"], r["method"], int(r["seed"])): r for r in rows}
-    keys = {(s, m, i) for s in STAGES for m in METHODS for i in range(3)}
+    keys = {(s, m, i) for s in stages for m in methods for i in range(3)}
     if set(by_key) != keys or len(rows) != len(keys):
         raise ValueError("Expected a unique entry for every stage, method and training seed")
     return by_key
@@ -51,17 +54,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action", choices=["list", "verify", "sample"], nargs="?", default="list")
     p.add_argument("--root", type=Path, default=BASE)
-    p.add_argument("--stage", choices=STAGES, default="ema")
-    p.add_argument("--method", choices=METHODS, default="soft-arc")
+    p.add_argument("--classics", type=Path, help="Load a classic_report checkpoint index instead")
+    p.add_argument("--stage", choices=(*STAGES, "raw"), default="ema")
+    p.add_argument("--method", choices=(*METHODS, *CLASSICS))
     p.add_argument("--seed", type=int, choices=range(3), default=0)
     p.add_argument("--noise-seed", type=int, default=42)
     p.add_argument("--out", type=Path, default=Path("runs/sample.png"))
     args = p.parse_args()
-    rows = index()
+    stages, methods = (("raw", "ema"), CLASSICS) if args.classics else (STAGES, METHODS)
+    rows = index(args.classics or INDEX, stages=stages, methods=methods)
     if args.action == "list":
         print("STL-10 / Deep32 / 250 epochs / FID-5k / three seeds")
-        for stage in STAGES:
-            for method in METHODS:
+        for stage in stages:
+            for method in methods:
                 group = [rows[stage, method, i] for i in range(3)]
                 vals = [float(r["fid"]) for r in group]
                 count = sum((args.root/r["checkpoint"]).is_file() for r in group)
@@ -71,7 +76,10 @@ def main():
             locate(row, args.root)
         print(f"Verified {len(rows)} generator checkpoints")
     else:
-        row = rows[args.stage, args.method, args.seed]
+        method = args.method or ("hinge" if args.classics else "soft-arc")
+        if args.stage not in stages or method not in methods:
+            p.error("Stage or method is not in the selected checkpoint index")
+        row = rows[args.stage, method, args.seed]
         sample(locate(row, args.root), args.noise_seed, args.out)
         print(args.out)
 

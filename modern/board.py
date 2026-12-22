@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from statistics import mean, stdev
 
-from .zoo import METHODS, STAGES, INDEX, index
+from .zoo import CLASSIC_NAMES, METHODS, STAGES, INDEX, index
 
 NAMES = {"gan": "Single D", "two": "Two, no duel", "hard-arc": "Hard Duel", "soft-arc": "Soft Duel"}
 STAGE_NAMES = ["Rebuild", "Bounded", "+ EMA"]
@@ -99,18 +99,24 @@ def rank_card(data):
         raise ValueError('Handle tied positions explicitly before rendering a rank card')
     a, b, c = [ranks[s][focus] for s in STAGES]
     white, muted, mint, ink = '#f4f7fb', '#a6b8ce', '#70f6c2', '#0d192a'
-    names = {**NAMES, 'gan': 'Single D', 'two': 'Two, no duel'}
-    svg = [f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="rank-title rank-description">
-<title id="rank-title">Soft Duel moves from #{a} to #{c} among four methods in the DuelGAN STL-10 benchmark</title>
+    names = {**NAMES, **CLASSIC_NAMES}
+    methods = tuple(data['rebuild'])
+    if any(set(data[s]) != set(methods) for s in STAGES):
+        raise ValueError('Every stage needs the same methods')
+    count = 'four' if len(methods) == 4 else str(len(methods))
+    extra = max(0, (len(methods) - 4) * 74)
+    height = 720 + extra
+    svg = [f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="{height}" viewBox="0 0 1280 {height}" role="img" aria-labelledby="rank-title rank-description">
+<title id="rank-title">Soft Duel moves from #{a} to #{c} among {count} methods in the DuelGAN STL-10 benchmark</title>
 <desc id="rank-description">Ranks by mean FID-5k over three seeds. Soft Duel ranks {a} in the rebuild, {b} with bounded training and {c} with EMA. The original paper is outside this comparison.</desc>
 <defs>
 <radialGradient id="halo"><stop stop-color="#12514a" stop-opacity=".42"/><stop offset="1" stop-color="#12514a" stop-opacity="0"/></radialGradient>
 <linearGradient id="duel-rank-ink"><stop stop-color="#24bca3"/><stop offset="1" stop-color="{mint}"/></linearGradient>
 <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#42536a" opacity=".38"/></pattern>
 </defs>
-<rect width="1280" height="720" fill="{ink}"/>
+<rect width="1280" height="{height}" fill="{ink}"/>
 <ellipse cx="1035" cy="232" rx="468" ry="310" fill="url(#halo)"/>
-<rect x="380" y="228" width="516" height="360" fill="url(#grid)"/>
+<rect x="380" y="228" width="516" height="{360+extra}" fill="url(#grid)"/>
 <g font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" style="font-variant-numeric:tabular-nums">''']
 
     def text(x, y, label, size=22, color=white, weight=500, anchor="start", spacing=0):
@@ -122,29 +128,30 @@ def rank_card(data):
     text(1232, 52, 'DEEP32    /    250 EPOCHS    /    3 SEEDS', 17, muted, 650, 'end', 1.4)
     text(48, 141, 'Soft Duel', 68, white, 750, spacing=-2.5)
     text(355, 141, f'#{a}  →  #{c}', 68, mint, 750, spacing=-2.5)
-    text(1232, 109, 'Four training methods', 24, white, 650, 'end')
+    text(1232, 109, f'{count.capitalize()} training methods', 24, white, 650, 'end')
     text(1232, 143, 'Ranked by mean FID-5k ↓', 21, muted, 500, 'end')
-    svg.append('<path d="M48 177H1232 M48 615H1232" stroke="#33465b" stroke-width="1.5"/>')
+    svg.append(f'<path d="M48 177H1232 M48 {615+extra}H1232" stroke="#33465b" stroke-width="1.5"/>')
     text(48, 217, '01    REBUILD', 18, muted, 700, spacing=1.8)
     text(690, 217, '02    BOUNDED', 18, muted, 700, 'middle', 1.8)
     text(907, 217, '03    + GENERATOR EMA', 18, muted, 700, spacing=1.8)
 
     def y(rank):
-        return 278 + (rank-1) * 91
+        return 278 + round((rank-1) * (273+extra) / (len(methods)-1))
 
-    for method in ('gan', 'two', 'hard-arc', focus):
+    for method in [m for m in methods if m != focus] + [focus]:
         first, mid, last = [y(ranks[s][method]) for s in STAGES]
         path = (f'M364 {first} C484 {first} 501 {mid} 632 {mid} '
                 f'H748 C823 {mid} 820 {last} {879 if method == focus else 909} {last}')
         if method == focus:
             svg.append(f'<path d="{path}" stroke="{ink}" stroke-width="18" fill="none"/>')
-            svg.append(f'<path id="flight" d="{path}" stroke="url(#duel-rank-ink)" stroke-width="9" fill="none"/>')
+            stroke = mint if first == mid == last else 'url(#duel-rank-ink)'
+            svg.append(f'<path id="flight" d="{path}" stroke="{stroke}" stroke-width="9" fill="none"/>')
             svg.append(f'<path id="tip" d="M-28 -17 L2 0 L-28 17 L-22 0Z" fill="{mint}" transform="translate(902 {last})"/>')
         else:
             svg.append(f'<path class="trail" d="{path}" stroke="#657b98" stroke-width="3" fill="none"/>')
     for s, x, width in zip(STAGES, (48, 626, 904), (326, 128, 328)):
         svg.append(f'<g id="{s}-cards">')
-        for method in sorted(METHODS, key=ranks[s].get):
+        for method in sorted(methods, key=ranks[s].get):
             rank = ranks[s][method]
             center = y(rank)
             active = method == focus
@@ -162,9 +169,9 @@ def rank_card(data):
                 text(x+width-18, center+8, score, 23, fg, 700 if active else 550, 'end')
             svg.append('</g>')
         svg.append('</g>')
-    text(48, 657, 'Same generator. Bounded peer logits, exact pair averaging, then generator EMA.', 22, white, 550)
-    text(48, 693, 'Final checkpoints in this fork. The ECCV 2022 paper used a different evaluation protocol.', 18, muted, 450)
-    text(1232, 693, 'github.com/mikelmh025/DuelGAN', 17, mint, 550, 'end')
+    text(48, 657+extra, 'Same generator. Bounded peer logits, exact pair averaging, then generator EMA.', 22, white, 550)
+    text(48, 693+extra, 'Final checkpoints in this fork. The ECCV 2022 paper used a different evaluation protocol.', 18, muted, 450)
+    text(1232, 693+extra, 'github.com/mikelmh025/DuelGAN', 17, mint, 550, 'end')
     return '\n'.join(svg+['</g></svg>'])+'\n'
 
 
