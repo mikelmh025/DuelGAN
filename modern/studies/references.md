@@ -27,7 +27,10 @@ The [ECCV 2022 paper, §5.2 and Table 1](https://www.ecva.net/papers/eccv_2022/p
 | [R3GAN](https://arxiv.org/abs/2501.05441), NeurIPS 2024 | Combine a regularized relativistic objective with a redesigned modern backbone. | A useful stronger baseline. Changing the game and backbone together would obscure the effect of the peer loss in this study. |
 | [Generalized Dual Discriminator GANs](https://arxiv.org/abs/2507.17684), ITW 2025 | Generalize the asymmetric real- and fake-preferring critics of D2GAN. | A related two-discriminator family. Our discriminators each see both classes and interact via detached peer targets. |
 
-## The next experiment
+<a id="the-next-experiment"></a>
+## Shared versus independent views
+
+[Results and all paired differences](README.md#independent-versus-shared-views) · [Per-seed scores](views.csv)
 
 **Can two independently augmented views improve a peer discriminator?** Keep the same images in the same order for both networks. Draw a separate spatial translation and photometric perturbation for each view. The matching term still compares predictions for one underlying image. The negative term uses the other discriminator's mean target across the mixed batch. The generator sees gradients through both transforms. Evaluation always uses the unaugmented generator.
 

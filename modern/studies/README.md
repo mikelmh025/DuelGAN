@@ -122,6 +122,49 @@ For a new training run, use the training and evaluation commands above. Its scor
 
 ## Independent versus shared views
 
+**Augmentation helped both models.** With independent views, Soft Duel improved from 56.60 to 52.25 mean FID. The matched control improved from 57.67 to 52.44. Soft Duel won two of three paired seeds, with a mean advantage of only 0.19 points and a sample SD of 1.53 for the paired differences.
+
+**The strongest mean came from two discriminators sharing a view without a duel.** This control scored 51.58 and beat shared-view Soft Duel (52.75) in all three seeds. Moving from shared to independent views lowered Soft Duel FID by 0.50 but raised control FID by 0.86. The change in the paired gap was −1.36 ± 2.22. Three seeds leave substantial uncertainty about the benefit of independent views for peer training.
+
+These comparisons use final EMA weights. The ten-method benchmark keeps its original augmentation policy throughout.
+
+![STL-10 FID for both methods across baseline, shared and independent views](board/views.svg)
+
+[Per-seed scores](views.csv) · [Baseline scores](models.csv) · [Comparison design](references.md#shared-versus-independent-views)
+
+<details>
+<summary>All 24 scores and paired differences</summary>
+
+Deep32, 250 epochs, FID on 5,000 samples. Lower is better. Each difference uses equal training seeds. Negative gaps favor Soft Duel.
+
+#### EMA
+
+| Views | Method | Seed 0 | Seed 1 | Seed 2 | Mean ± SD |
+| --- | --- | ---: | ---: | ---: | ---: |
+| independent | Two, no duel | 53.00 | 52.32 | 52.00 | 52.44 ± 0.51 |
+| independent | Soft Duel | 51.72 | 53.89 | 51.15 | 52.25 ± 1.44 |
+| independent | Duel gap | -1.28 | 1.56 | -0.85 | -0.19 ± 1.53 |
+| shared | Two, no duel | 48.88 | 51.51 | 54.34 | 51.58 ± 2.73 |
+| shared | Soft Duel | 51.03 | 52.09 | 55.14 | 52.75 ± 2.13 |
+| shared | Duel gap | 2.15 | 0.58 | 0.80 | 1.18 ± 0.85 |
+| Independent − shared | Change in gap | -3.43 | 0.99 | -1.65 | -1.36 ± 2.22 |
+
+#### Raw weights
+
+| Views | Method | Seed 0 | Seed 1 | Seed 2 | Mean ± SD |
+| --- | --- | ---: | ---: | ---: | ---: |
+| independent | Two, no duel | 53.47 | 56.35 | 53.82 | 54.55 ± 1.57 |
+| independent | Soft Duel | 54.82 | 55.05 | 52.97 | 54.28 ± 1.14 |
+| independent | Duel gap | 1.34 | -1.29 | -0.85 | -0.27 ± 1.41 |
+| shared | Two, no duel | 49.57 | 54.00 | 56.44 | 53.34 ± 3.48 |
+| shared | Soft Duel | 54.15 | 52.98 | 55.91 | 54.35 ± 1.47 |
+| shared | Duel gap | 4.59 | -1.02 | -0.53 | 1.01 ± 3.11 |
+| Independent − shared | Change in gap | -3.24 | -0.28 | -0.32 | -1.28 ± 1.70 |
+
+</details>
+
+### Reproduce the view comparison
+
 The [research notes](references.md) explain the controls. Each view shifts the image by an integer from −4 to +4 on each axis with reflection padding, multiplies it by a uniform factor in [0.8, 1.2] and adds a uniform offset in [−0.1, 0.1]. Real and fake images use the same distribution. Fresh views are drawn on the generator step. In independent mode the two discriminators receive different transformations of the same underlying examples in matching order. Their augmentation streams are separate from data shuffling, latent noise and peer draws. No augmentation runs during inference.
 
 The following Bash recipe keeps output directories separate. Each job saves one raw and one EMA score. The report requires all 12 training runs and all 24 scores.

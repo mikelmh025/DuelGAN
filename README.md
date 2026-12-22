@@ -24,7 +24,7 @@
 
 </details>
 
-[Method and PyTorch example](modern/studies/README.md) · [Model zoo](modern/studies/models.csv) · [Ten-method protocol](modern/studies/classics.md) · [Related work](modern/studies/references.md) · [Ablation plan](modern/studies/references.md#the-next-experiment)
+[Method and PyTorch example](modern/studies/README.md) · [Model zoo](modern/studies/models.csv) · [Ten-method protocol](modern/studies/classics.md) · [Related work](modern/studies/references.md) · [Augmentation results](modern/studies/README.md#independent-versus-shared-views)
 
 Open [the offline leaderboard](modern/studies/board/index.html) in a browser after cloning. Select a method, stage and seed to compare sample grids. Run `python -m modern.zoo list` to inspect all 36 checkpoint entries. Weights are stored separately from Git.
 

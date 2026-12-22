@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="508" viewBox="0 0 1220 508" role="img" aria-labelledby="title desc">
+<title id="title">DuelGAN on STL-10 with shared and independent training views</title>
+<desc id="desc">Each dot is a seed. Both methods improve on average with either augmentation policy. The axes show final EMA FID on 5,000 examples. Lower is better.</desc>
+<rect width="1220" height="508" fill="#f6f9f8" rx="18"/>
+<g font-family="Inter, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="34" y="45" font-size="22" font-weight="700" fill="#007363" text-anchor="start">DuelGAN   /   STL-10</text>
+<text x="1186" y="45" font-size="16" font-weight="650" fill="#526a72" text-anchor="end">DEEP32     /     250 EPOCHS     /     GENERATOR EMA</text>
+<path d="M34 66L1186 66" stroke="#d7e1df" stroke-width="1"/>
+<text x="34" y="117" font-size="36" font-weight="700" fill="#142e34" text-anchor="start">Both models improved with augmentation</text>
+<text x="1186" y="116" font-size="23" font-weight="600" fill="#526a72" text-anchor="end">FID-5k  ↓</text>
+<path d="M610 157L610 423" stroke="#d7e1df" stroke-width="1"/>
+<text x="34" y="179" font-size="23" font-weight="700" fill="#007363" text-anchor="start">Soft Duel</text>
+<text x="584" y="179" font-size="17" font-weight="550" fill="#526a72" text-anchor="end">Mean</text>
+<path d="M189 204L189 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="189" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">48</text>
+<path d="M261 204L261 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="261" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">52</text>
+<path d="M333 204L333 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="333" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">56</text>
+<path d="M405 204L405 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="405" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">60</text>
+<path d="M477 204L477 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="477" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">64</text>
+<text x="34" y="234" font-size="19" font-weight="500" fill="#142e34" text-anchor="start">Baseline</text>
+<text x="584" y="235" font-size="22" font-weight="700" fill="#007363" text-anchor="end">56.60</text>
+<path d="M322.69 228L371.22 228" stroke="#007363" stroke-width="2"/>
+<path d="M322.69 228L322.69 216" stroke="#007363" stroke-width="1"/>
+<circle cx="322.69" cy="216" r="6.7" fill="#007363" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 0 · 55.43</title></circle>
+<circle cx="371.22" cy="228" r="6.7" fill="#007363" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 1 · 58.12</title></circle>
+<path d="M337.39 228L337.39 240" stroke="#007363" stroke-width="1"/>
+<circle cx="337.39" cy="240" r="6.7" fill="#007363" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 2 · 56.24</title></circle>
+<text x="34" y="300" font-size="19" font-weight="500" fill="#142e34" text-anchor="start">Shared</text>
+<text x="584" y="301" font-size="22" font-weight="700" fill="#007363" text-anchor="end">52.75</text>
+<path d="M243.51 294L317.48 294" stroke="#007363" stroke-width="2"/>
+<circle cx="243.51" cy="294" r="6.7" fill="#007363" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 0 · 51.03</title></circle>
+<circle cx="262.55" cy="294" r="6.7" fill="#007363" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 1 · 52.09</title></circle>
+<circle cx="317.48" cy="294" r="6.7" fill="#007363" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 2 · 55.14</title></circle>
+<text x="34" y="366" font-size="19" font-weight="500" fill="#142e34" text-anchor="start">Independent</text>
+<text x="584" y="367" font-size="22" font-weight="700" fill="#007363" text-anchor="end">52.25</text>
+<path d="M245.73 360L294.98 360" stroke="#007363" stroke-width="2"/>
+<path d="M255.9 360L255.9 372" stroke="#007363" stroke-width="1"/>
+<circle cx="255.9" cy="372" r="6.7" fill="#007363" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 0 · 51.72</title></circle>
+<circle cx="294.98" cy="360" r="6.7" fill="#007363" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 1 · 53.89</title></circle>
+<path d="M245.73 360L245.73 348" stroke="#007363" stroke-width="1"/>
+<circle cx="245.73" cy="348" r="6.7" fill="#007363" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 2 · 51.15</title></circle>
+<text x="634" y="179" font-size="23" font-weight="700" fill="#34619c" text-anchor="start">Two discriminators without a duel</text>
+<text x="1184" y="179" font-size="17" font-weight="550" fill="#526a72" text-anchor="end">Mean</text>
+<path d="M789 204L789 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="789" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">48</text>
+<path d="M861 204L861 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="861" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">52</text>
+<path d="M933 204L933 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="933" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">56</text>
+<path d="M1005 204L1005 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="1005" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">60</text>
+<path d="M1077 204L1077 386" stroke="#d7e1df" stroke-width="1"/>
+<text x="1077" y="414" font-size="16" font-weight="500" fill="#526a72" text-anchor="middle">64</text>
+<text x="634" y="234" font-size="19" font-weight="500" fill="#142e34" text-anchor="start">Baseline</text>
+<text x="1184" y="235" font-size="22" font-weight="700" fill="#34619c" text-anchor="end">57.67</text>
+<path d="M899.24 228L1049.22 228" stroke="#34619c" stroke-width="2"/>
+<circle cx="1049.22" cy="228" r="6.7" fill="#34619c" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 0 · 62.46</title></circle>
+<circle cx="899.24" cy="228" r="6.7" fill="#34619c" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 1 · 54.12</title></circle>
+<circle cx="940.89" cy="228" r="6.7" fill="#34619c" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 2 · 56.44</title></circle>
+<text x="634" y="300" font-size="19" font-weight="500" fill="#142e34" text-anchor="start">Shared</text>
+<text x="1184" y="301" font-size="22" font-weight="700" fill="#34619c" text-anchor="end">51.58</text>
+<path d="M804.85 294L903.03 294" stroke="#34619c" stroke-width="2"/>
+<circle cx="804.85" cy="294" r="6.7" fill="#34619c" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 0 · 48.88</title></circle>
+<circle cx="852.19" cy="294" r="6.7" fill="#34619c" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 1 · 51.51</title></circle>
+<circle cx="903.03" cy="294" r="6.7" fill="#34619c" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 2 · 54.34</title></circle>
+<text x="634" y="366" font-size="19" font-weight="500" fill="#142e34" text-anchor="start">Independent</text>
+<text x="1184" y="367" font-size="22" font-weight="700" fill="#34619c" text-anchor="end">52.44</text>
+<path d="M861.0 360L878.92 360" stroke="#34619c" stroke-width="2"/>
+<path d="M878.92 360L878.92 372" stroke="#34619c" stroke-width="1"/>
+<circle cx="878.92" cy="372" r="6.7" fill="#34619c" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 0 · 53.00</title></circle>
+<circle cx="866.84" cy="360" r="6.7" fill="#34619c" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 1 · 52.32</title></circle>
+<path d="M861.0 360L861.0 348" stroke="#34619c" stroke-width="1"/>
+<circle cx="861.0" cy="348" r="6.7" fill="#34619c" stroke="#f6f9f8" stroke-width="1.5"><title>Seed 2 · 52.00</title></circle>
+<path d="M34 441L1186 441" stroke="#d7e1df" stroke-width="1"/>
+<text x="34" y="481" font-size="18" font-weight="500" fill="#526a72" text-anchor="start">Dots show individual seeds. Shared views give both discriminators the same transform. Independent views draw two.</text>
+</g></svg>
