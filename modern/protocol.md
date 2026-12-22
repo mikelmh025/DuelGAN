@@ -2,7 +2,7 @@
 
 [Summary](../README.md) · [Means and sample standard deviations](results.md)
 
-Each row in the CSVs is a final evaluation for one seed, method and training budget. We ran seeds 0, 1 and 2 using PyTorch 2.3.0. Mixtures ran on CPU with one Torch thread. MNIST ran on CUDA. Device, library and kernel differences can affect adversarial training.
+For mixtures and MNIST, each row in the CSVs is a final evaluation for one seed, method and training budget. We ran seeds 0, 1 and 2 using PyTorch 2.3.0. Mixtures ran on CPU with one Torch thread. MNIST ran on CUDA. Device, library and kernel differences can affect adversarial training.
 
 ## Matched comparisons
 
@@ -37,5 +37,23 @@ cp modern/report.py runs/summary/
 cat runs/short/metrics.csv > runs/summary/mixtures.csv
 tail -n +2 runs/long/metrics.csv >> runs/summary/mixtures.csv
 cp runs/mnist/metrics.csv runs/summary/mnist.csv
+cp modern/cifar.csv runs/summary/  # retain the published CIFAR rows
 python runs/summary/report.py
 ```
+
+## CIFAR-10
+
+Run from the repository root after installing the modern requirements. The first command per architecture trains the models. The second evaluates the saved generators with pytorch-fid 0.3.0's Inception weights. The first invocation may download CIFAR-10 and the evaluator. Keep output folders separate.
+
+```bash
+for arch in mlp conv; do
+  python -m modern.cifar --arch "$arch" --out "runs/$arch" --seeds 0 1 2
+  python -m modern.cifar --arch "$arch" --out "runs/$arch" --seeds 0 1 2 --evaluate
+done
+```
+
+The original [CIFAR configuration](../configs/dual/dual_cifar10.yaml) selects [dcgan_shallow](../gan_training/models/dcgan_shallow.py). Its active classes are fully connected. The convolutional variant is a new comparison using a transposed-convolution generator and a strided-convolution discriminator. The MLP retains the original BatchNorm epsilon. Both use 100-dimensional uniform noise in [−1, 1], random horizontal flips, pixel jitter, Adam at 0.0001 with betas (0, 0.99), batch size 64 and 781 steps per epoch. Training uses the same sample order and augmentation stream within a seed. The convolutional training path permits TF32.
+
+We trained for 10 epochs, shorter than the historical script's 250-epoch default. Both discriminators update from one shared batch before the generator update. The arc schedule scales α = 0.3 and β = 0.5 by 4t(1−t), with t equal to the zero-based epoch divided by 10. Hard and soft variants use the same independent-pair loss as the mixture study. The evaluation uses the final generator in eval mode.
+
+FID compares 5,000 generated samples to the same random subset of 5,000 unaugmented CIFAR-10 training images (seed 2025). The [pytorch-fid](https://github.com/mseitzer/pytorch-fid) Inception network supplies 2,048-dimensional pool features. Images are supplied as floats in [0, 1]. The feature covariance calculation uses float64. The sample count, training duration and preprocessing affect the estimate. Avoid comparing these scores directly to the published FID. Sample grids show the first 64 outputs per run.

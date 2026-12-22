@@ -1,9 +1,11 @@
-# DuelGAN · A Duel Between Two Discriminators Stabilizes the GAN Training
+# DuelGAN · PyTorch modernization
+
+*A Duel Between Two Discriminators Stabilizes the GAN Training*
 
 **ECCV 2022** · Jiaheng Wei\*, Minghao Liu\*, Jiahao Luo, Andrew Zhu, James Davis, Yang Liu<br>
 \* Equal contribution
 
-[Paper](https://arxiv.org/abs/2101.07524) · [Original repository](https://github.com/UCSC-REAL/DuelGAN) · [All results](modern/results.md) · [Publication](https://mikelmh025.github.io/Minghao-web-page/pub/#duel)
+[Paper](https://arxiv.org/abs/2101.07524) · [Original repository](https://github.com/UCSC-REAL/DuelGAN) · [Interactive benchmarks](https://mikelmh025.github.io/Minghao-web-page/labs/duelgan/) · [All results](modern/results.md) · [Publication](https://mikelmh025.github.io/Minghao-web-page/pub/#duel)
 
 ![Generated samples on the ring and grid for one discriminator, two discriminators without a duel, and the two target variants](modern/samples.svg)
 
@@ -28,6 +30,21 @@ Ring and grid report sliced Wasserstein-1 at 12,000 steps. MNIST reports Fréche
 
 All four methods covered the eight ring modes at 12,000 steps. The hard-target model improved grid coverage quality, with 24.3% of samples inside a target box versus 17.9% for two discriminators without a duel. On MNIST it was unstable. Seed 2 reached a feature distance of 658.0. The scheduled variant reduced that failure, while the single discriminator still had the lowest mean distance. Three seeds give limited evidence about stability.
 
+## CIFAR-10 · Does the architecture matter?
+
+The historical configuration selects a file called `dcgan_shallow`. Its active network uses fully connected layers. We kept that implementation and trained a convolutional counterpart under the same 10-epoch budget.
+
+| Objective | Original MLP ↓ | Convolutional ↓ |
+| --- | ---: | ---: |
+| One discriminator | 280.11 ± 1.56 | 139.43 ± 20.37 |
+| Two, no duel | 276.04 ± 3.84 | 129.98 ± 20.51 |
+| Soft targets | 269.43 ± 1.74 | 126.52 ± 9.65 |
+| Hard targets | 275.82 ± 2.11 | 134.21 ± 9.96 |
+
+FID on 5,000 samples, mean ± sample standard deviation over seeds 0, 1 and 2. Soft peer targets had the lowest mean in both architectures. Switching architectures changed the scores more than switching the objective. The differences between convolutional objectives are small relative to run-to-run variability. These short runs do not establish the paper’s full-budget ranking.
+
+[Inspect samples](https://mikelmh025.github.io/Minghao-web-page/labs/duelgan/#compare) · [All 24 runs](modern/cifar.csv) · [Train and evaluate](modern/protocol.md#cifar-10)
+
 ## Run locally
 
 Use Python 3.10+ and a compatible PyTorch and torchvision pair. The 2D study needs only PyTorch and the tests also use NumPy. The original root requirements describe the historical environment.
@@ -36,7 +53,7 @@ Use Python 3.10+ and a compatible PyTorch and torchvision pair. The 2D study nee
 git clone https://github.com/mikelmh025/DuelGAN.git
 cd DuelGAN
 python -m pip install -r modern/requirements.txt
-python -m unittest modern.test_duel
+python -m unittest modern.test_duel modern.test_cifar
 python -m modern.benchmark --tasks ring --steps 100 --seeds 0
 ```
 
@@ -51,7 +68,7 @@ python -m modern.mnist --rescore
 python -m modern.report
 ```
 
-The training commands write new data under `runs/`. The report command summarizes the committed [48 mixture runs](modern/mixtures.csv) and [18 MNIST runs](modern/mnist.csv). See [the protocol](modern/protocol.md) for metrics, implementation choices and how to summarize new runs.
+The training commands write new data under `runs/`. The report command summarizes the committed [48 mixture runs](modern/mixtures.csv), [18 MNIST runs](modern/mnist.csv) and [24 CIFAR runs](modern/cifar.csv). See [the protocol](modern/protocol.md) for metrics, implementation choices and how to summarize new runs.
 
 ## Code changes and scope
 

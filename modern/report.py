@@ -33,3 +33,5 @@ if __name__ == "__main__":
     print("\n## MNIST\n")
     report(folder/'mnist.csv', ['steps', 'method'],
            ['feature_distance', 'class_tv', 'confidence'], 3)
+    print("\n## CIFAR-10\n")
+    report(folder/'cifar.csv', ['architecture', 'method', 'epochs', 'samples'], ['fid'], 2)
