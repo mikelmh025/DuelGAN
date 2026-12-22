@@ -15,35 +15,39 @@
 
 Two discriminators share a generator. Each learns from the other discriminator's prediction on the same example, with a subtraction term based on independently sampled examples. The peer prediction is held fixed during that update.
 
-This co-author fork compares one discriminator, two without a duel, and two with hard or soft peer targets. It rebuilds the synthetic task from Section 5.1 and adds a grid stress test and a small MNIST comparison. All numbers here come from these runs. The original paper used different networks and evaluation protocols.
+This co-author fork compares one discriminator, two without a duel, and two with hard or soft peer targets. It rebuilds the synthetic task from Section 5.1 and adds a grid stress test and paired MNIST and Fashion-MNIST comparisons. All numbers here come from these runs. The original paper used different networks and evaluation protocols.
 
-| Method | Ring ↓ | Grid ↓ | MNIST ↓ |
-| --- | ---: | ---: | ---: |
-| Single discriminator | 0.0862 | 0.3900 | **109.7** |
-| Two, no duel | 0.0834 | 0.3294 | 116.1 |
-| Hard peer targets | 0.0815 | **0.2567** | 276.7 |
-| Soft peer targets | **0.0735** | 0.3195 | 153.7 |
-| Hard, scheduled | — | — | 129.2 |
-| Soft, scheduled | — | — | 136.8 |
+| Method | Ring ↓ | Grid ↓ | MNIST ↓ | Fashion-MNIST ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| Single discriminator | 0.0862 | 0.3900 | **109.7** | 94.9 |
+| Two, no duel | 0.0834 | 0.3294 | 116.1 | 83.6 |
+| Hard peer targets | 0.0815 | **0.2567** | 276.7 | **67.7** |
+| Soft peer targets | **0.0735** | 0.3195 | 153.7 | 79.0 |
+| Hard, scheduled | — | — | 129.2 | 76.2 |
+| Soft, scheduled | — | — | 136.8 | 80.7 |
 
-Ring and grid report sliced Wasserstein-1 at 12,000 steps. MNIST reports Fréchet distance in a digit classifier's feature space at 2,500 steps. Compare methods **within a column**. These MNIST numbers are specific to this evaluator and cannot be compared with Inception FID.
+Ring and grid report sliced Wasserstein-1 at 12,000 steps. Each grayscale dataset uses its own frozen classifier to measure Fréchet distance after 2,500 generator steps. Compare methods **within a column**. The classifier distances use different feature spaces from Inception FID.
 
 All four methods covered the eight ring modes at 12,000 steps. The hard-target model improved grid coverage quality, with 24.3% of samples inside a target box versus 17.9% for two discriminators without a duel. On MNIST it was unstable. Seed 2 reached a feature distance of 658.0. The scheduled variant reduced that failure, while the single discriminator still had the lowest mean distance. Three seeds give limited evidence about stability.
 
-## CIFAR-10 · Does the architecture matter?
+On [Fashion-MNIST](modern/fashion.csv), fixed hard targets had the lowest average distance (67.66 ± 18.72). They beat the single discriminator in all three paired seeds and beat the two-discriminator control in two. The opposite ranking on MNIST illustrates how sensitive this comparison is to the dataset.
+
+## CIFAR-10 and STL-10 · Does the duel help?
 
 The historical configuration selects a file called `dcgan_shallow`. Its active network uses fully connected layers. We kept that implementation and trained a convolutional counterpart under the same 10-epoch budget.
 
-| Objective | Original MLP ↓ | Convolutional ↓ |
-| --- | ---: | ---: |
-| One discriminator | 280.11 ± 1.56 | 139.43 ± 20.37 |
-| Two, no duel | 276.04 ± 3.84 | 129.98 ± 20.51 |
-| Soft targets | 269.43 ± 1.74 | 126.52 ± 9.65 |
-| Hard targets | 275.82 ± 2.11 | 134.21 ± 9.96 |
+| Objective | CIFAR-10 MLP ↓ | CIFAR-10 Conv ↓ | STL-10 Deep32 ↓ |
+| --- | ---: | ---: | ---: |
+| One discriminator | 280.11 ± 1.56 | 139.43 ± 20.37 | 209.97 ± 17.72 |
+| Two, no duel | 276.04 ± 3.84 | 129.98 ± 20.51 | **175.36 ± 13.71** |
+| Soft targets | 269.43 ± 1.74 | 126.52 ± 9.65 | 191.30 ± 15.38 |
+| Hard targets | 275.82 ± 2.11 | 134.21 ± 9.96 | 195.71 ± 6.42 |
 
-FID on 5,000 samples, mean ± sample standard deviation over seeds 0, 1 and 2. Soft peer targets had the lowest mean in both architectures. Switching architectures changed the scores more than switching the objective. The differences between convolutional objectives are small relative to run-to-run variability. These short runs do not establish the paper’s full-budget ranking.
+FID on 5,000 samples, mean ± sample standard deviation over seeds 0, 1 and 2. On CIFAR-10, soft peer targets had the lowest mean in both architectures. Switching architectures changed the scores more than switching the objective. The differences between convolutional objectives are small relative to run-to-run variability. These short runs do not establish the paper’s full-budget ranking.
 
-[Inspect samples](https://mikelmh025.github.io/Minghao-web-page/labs/duelgan/#compare) · [All 24 runs](modern/cifar.csv) · [Train and evaluate](modern/protocol.md#cifar-10)
+On STL-10, two discriminators without the duel had the lowest mean FID. The runs use the original Deep32 networks with the corrected loss. Ten epochs give 780 updates on STL-10 and 7,810 on CIFAR-10. Compare objectives within each column.
+
+[Inspect CIFAR samples](https://mikelmh025.github.io/Minghao-web-page/labs/duelgan/#compare) · [24 CIFAR runs](modern/cifar.csv) · [12 STL runs](modern/stl10.csv) · [Train and evaluate](modern/protocol.md#cifar-10)
 
 ## Run locally
 
@@ -65,6 +69,7 @@ python -m modern.benchmark --steps 12000 --out runs/long/metrics.csv --save
 python -m modern.plot runs/long
 python -m modern.mnist
 python -m modern.mnist --rescore
+python -m modern.mnist --dataset fashion
 python -m modern.report
 ```
 

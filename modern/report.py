@@ -33,5 +33,12 @@ if __name__ == "__main__":
     print("\n## MNIST\n")
     report(folder/'mnist.csv', ['steps', 'method'],
            ['feature_distance', 'class_tv', 'confidence'], 3)
+    if (folder/'fashion.csv').is_file():
+        print("\n## Fashion-MNIST\n")
+        report(folder/'fashion.csv', ['steps', 'method'],
+               ['feature_distance', 'class_tv', 'confidence'], 3)
     print("\n## CIFAR-10\n")
     report(folder/'cifar.csv', ['architecture', 'method', 'epochs', 'samples'], ['fid'], 2)
+    if (folder/'stl10.csv').is_file():
+        print("\n## STL-10\n")
+        report(folder/'stl10.csv', ['architecture', 'method', 'epochs', 'samples'], ['fid'], 2)

@@ -1,4 +1,4 @@
-"""Small MNIST comparison with a shared, separately trained digit classifier."""
+"""MNIST and Fashion-MNIST with a separate frozen evaluator for each dataset."""
 import argparse
 import csv
 from pathlib import Path
@@ -6,8 +6,9 @@ from pathlib import Path
 import torch
 from torch import nn
 from torch.nn import functional as F
-from torchvision.datasets import MNIST
+from torchvision.datasets import MNIST, FashionMNIST
 from torchvision.utils import save_image
+from torchvision.datasets.utils import download_url
 
 from .benchmark import METHODS, discriminator_loss
 
@@ -93,12 +94,33 @@ def main():
     p.add_argument("--steps", type=int, default=2500)
     p.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     p.add_argument("--methods", nargs="+", choices=VARIANTS, default=VARIANTS)
-    p.add_argument("--out", type=Path, default=Path("runs/mnist"))
+    p.add_argument("--dataset", choices=["mnist", "fashion"], default="mnist")
+    p.add_argument("--root", type=Path, default=Path("data"))
+    p.add_argument("--out", type=Path)
     args = p.parse_args()
+    args.out = args.out or Path("runs") / args.dataset
+    dataset = FashionMNIST if args.dataset == "fashion" else MNIST
+    if args.steps < 1:
+        p.error("Expected positive step count")
     torch.set_num_threads(2)
     args.out.mkdir(exist_ok=True, parents=True)
+    manifest = args.out / "dataset.txt"
+    if manifest.exists() and manifest.read_text().strip() != args.dataset:
+        p.error("Choose a separate --out for each dataset")
+    if not manifest.exists() and any(args.out.glob("*.pt")) and args.dataset != "mnist":
+        p.error("Choose a fresh directory for Fashion-MNIST")
+    manifest.write_text(args.dataset + "\n")
+
+    if args.dataset == "fashion":
+        # Older torchvision versions only ship an HTTP mirror.
+        raw = args.root / "FashionMNIST" / "raw"
+        for filename, digest in FashionMNIST.resources:
+            if not (raw / filename.removesuffix(".gz")).exists():
+                download_url("https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/"
+                             "master/data/fashion/" + filename, str(raw), md5=digest)
+
     def data(train):
-        ds = MNIST("data", train=train, download=True)
+        ds = dataset(args.root, train=train, download=True)
         return ds.data[:, None].to(args.device).float()/127.5-1, ds.targets.to(args.device)
     x, y = data(True)
     test, labels = data(False)

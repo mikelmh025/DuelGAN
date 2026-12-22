@@ -27,6 +27,10 @@ The generator maps 64 normal coordinates through a linear projection and two tra
 
 All 18 saved generators were rescored with one frozen evaluator trained for 1,500 Adam updates on the training split. Test accuracy was 98.63%. The feature distance fits Gaussians in the penultimate 128-dimensional representation. Class TV compares the mean predicted class probabilities to uniform. Confidence is the average maximum predicted probability and can be high even for a collapsed generator. The evaluator, sample grids and generator state dictionaries stay under the selected output folder.
 
+## Fashion-MNIST
+
+Run `python -m modern.mnist --dataset fashion` and optionally repeat with `--rescore`. This uses the same 28 × 28 architectures, six objectives, training budget and seeds as MNIST. The separate classifier trained on the 60,000 clothing images reached 88.73% accuracy on the 10,000 test images. We compare 10,000 generated samples with those test images. The largest absolute feature-distance change when rescoring all 18 generators on another RTX 6000 Ada was below 0.000002. The historical 32 × 32 configuration is a different protocol.
+
 ## Summarize a new run
 
 From the checkout, preserve the original CSVs and point the report functions at a separate directory.
@@ -37,6 +41,7 @@ cp modern/report.py runs/summary/
 cat runs/short/metrics.csv > runs/summary/mixtures.csv
 tail -n +2 runs/long/metrics.csv >> runs/summary/mixtures.csv
 cp runs/mnist/metrics.csv runs/summary/mnist.csv
+cp runs/fashion/metrics.csv runs/summary/fashion.csv
 cp modern/cifar.csv runs/summary/  # retain the published CIFAR rows
 python runs/summary/report.py
 ```
@@ -57,3 +62,30 @@ The original [CIFAR configuration](../configs/dual/dual_cifar10.yaml) selects [d
 We trained for 10 epochs, shorter than the historical script's 250-epoch default. Both discriminators update from one shared batch before the generator update. The arc schedule scales α = 0.3 and β = 0.5 by 4t(1−t), with t equal to the zero-based epoch divided by 10. Hard and soft variants use the same independent-pair loss as the mixture study. The evaluation uses the final generator in eval mode.
 
 FID compares 5,000 generated samples to the same random subset of 5,000 unaugmented CIFAR-10 training images (seed 2025). The [pytorch-fid](https://github.com/mseitzer/pytorch-fid) Inception network supplies 2,048-dimensional pool features. Images are supplied as floats in [0, 1]. The feature covariance calculation uses float64. The sample count, training duration and preprocessing affect the estimate. Avoid comparing these scores directly to the published FID. Sample grids show the first 64 outputs per run.
+
+## STL-10 and the longer RGB experiments
+
+The [STL-10 configuration](../configs/dual/dual_stl10.yaml) uses the original [deep32](../gan_training/models/dcgan_deep32.py) networks. We use only the 5,000 labeled training images, ignoring class labels. Torchvision also verifies files from unused splits. Antialiased bilinear resizing converts 96 × 96 RGB to 32 × 32 before rounding to uint8. Each epoch has 78 full batches. FID uses all 5,000 resized training images and 5,000 generated images. Training permits TF32. The objectives, seeds and augmentations follow the CIFAR-10 comparison.
+
+For the longer runs we set the arc denominator to the new epoch budget from the start. A 250-epoch run does not continue the schedule of a completed 10-epoch run. These runs use the corrected loss and modern training loop. Matching an epoch count alone cannot reproduce the original paper's FID.
+
+```bash
+run_rgb() {
+  dataset=$1 arch=$2 epochs=$3
+  output="runs/$dataset-$arch-$epochs"
+  for seed in 0 1 2; do
+    python -m modern.cifar --dataset "$dataset" --arch "$arch" --epochs "$epochs" \
+      --seeds "$seed" --out "$output/seed-$seed" --resume || return 1
+    python -m modern.cifar --dataset "$dataset" --arch "$arch" --epochs "$epochs" \
+      --seeds "$seed" --out "$output/seed-$seed" --evaluate || return 1
+  done
+  python -m modern.collect "$output"/seed-* --out "$output/scores.csv"
+}
+
+run_rgb stl10 deep32 10
+run_rgb stl10 deep32 250
+run_rgb cifar10 mlp 250
+run_rgb cifar10 conv 250
+```
+
+The resume flag writes the two optimizers, all model states and the data and peer random streams every ten epochs. Repeating the training command skips completed generators and continues interrupted methods on the same device type. Keep a separate folder per dataset, architecture, epoch budget and seed. The collector requires all twelve scores for one protocol.

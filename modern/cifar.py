@@ -1,22 +1,27 @@
-"""CIFAR-10 experiment using the active MLP in configs/dual/dual_cifar10.yaml."""
+"""CIFAR-10 and STL-10 experiments with checkpointed training and separate FID evaluation."""
 import argparse
 import csv
+import json
+import math
 import time
 from pathlib import Path
 
 import torch
 from torch import nn
 from torch.nn import functional as F
-from torchvision.datasets import CIFAR10
+from torchvision.datasets import CIFAR10, STL10
 from torchvision.utils import save_image
 
 from gan_training.models.dcgan_shallow import Discriminator, Generator
+from gan_training.models import dcgan_deep32
 from .benchmark import discriminator_loss
 
 METHODS = {'gan': 1, 'two': 2, 'soft-arc': 2, 'hard-arc': 2}
 
 
 def make_generator(arch):
+    if arch == 'deep32':
+        return dcgan_deep32.Generator(1, 'unconditional', z_dim=100)
     if arch == 'mlp':
         return Generator(1, 'unconditional')
     return nn.Sequential(nn.Unflatten(1, (100, 1, 1)),
@@ -30,6 +35,9 @@ def make_generator(arch):
 
 
 def make_discriminator(arch):
+    if arch == 'deep32':
+        return nn.Sequential(dcgan_deep32.Discriminator(1, 'unconditional'),
+                             nn.Unflatten(0, (-1, 1)))
     if arch == 'mlp':
         return Discriminator(1, 'unconditional')
     return nn.Sequential(nn.Conv2d(3, 64, 4, 2, 1), nn.LeakyReLU(.2),
@@ -38,16 +46,36 @@ def make_discriminator(arch):
                          nn.Conv2d(256, 1, 4), nn.Flatten())
 
 
-def train(data, method, seed, epochs, folder, arch):
+def atomic_save(state, path):
+    temporary = path.with_suffix('.tmp')
+    torch.save(state, temporary)
+    temporary.replace(path)
+
+
+def train(data, method, seed, epochs, folder, arch, resume=False, interval=10):
     device = data.device
+    output = folder / f"{method}-{seed}.pt"
+    checkpoint = folder / f"{method}-{seed}.resume.pt"
+    if resume and output.is_file():
+        print("Already complete", method, seed, flush=True)
+        return
     torch.manual_seed(seed)
     g = make_generator(arch).to(device)
     ds = nn.ModuleList(make_discriminator(arch) for _ in range(METHODS[method])).to(device)
     opt_g, opt_d = (torch.optim.Adam(net.parameters(), lr=1e-4, betas=(0., .99))
                     for net in (g, ds))
     rng, peer = [torch.Generator(device=device).manual_seed(seed+i) for i in (11, 22)]
+    first = 0
+    if resume and checkpoint.exists():
+        state = torch.load(checkpoint, map_location='cpu', weights_only=True)
+        first = state['next_epoch']
+        for name, obj in [('g', g), ('ds', ds), ('opt_g', opt_g), ('opt_d', opt_d)]:
+            obj.load_state_dict(state[name])
+        rng.set_state(state['rng'])
+        peer.set_state(state['peer'])
+        del state
     start = time.monotonic()
-    for epoch in range(epochs):
+    for epoch in range(first, epochs):
         progress = epoch/epochs
         scale = 4*progress*(1-progress)
         order = torch.randperm(len(data), generator=rng, device=device)
@@ -70,8 +98,16 @@ def train(data, method, seed, epochs, folder, arch):
             objective.backward()
             opt_g.step()
             ds.requires_grad_(True)
-        print(method, seed, epoch+1, round(time.monotonic()-start, 1), loss.item(), objective.item(), flush=True)
-    torch.save(g.state_dict(), folder/f"{method}-{seed}.pt")
+        values = loss.item(), objective.item()
+        if not all(map(math.isfinite, values)):
+            raise FloatingPointError(f"Nonfinite loss at epoch {epoch+1}")
+        print(method, seed, epoch+1, round(time.monotonic()-start, 1), *values, flush=True)
+        if resume and (epoch+1) % interval == 0 and epoch+1 < epochs:
+            atomic_save(dict(next_epoch=epoch+1, g=g.state_dict(), ds=ds.state_dict(),
+                             opt_g=opt_g.state_dict(), opt_d=opt_d.state_dict(),
+                             rng=rng.get_state(), peer=peer.get_state()), checkpoint)
+    atomic_save(g.state_dict(), output)
+    checkpoint.unlink(missing_ok=True)
 
 
 @torch.inference_mode()
@@ -98,34 +134,67 @@ def evaluate(data, args):
                 images = torch.cat([(g(b)+1)/2 for b in z.split(256)])
                 save_image(images[:64], args.out/f"{method}-{seed}.png")
                 fid = distance(ref, features(images))
+                if not math.isfinite(fid):
+                    raise FloatingPointError('Nonfinite FID')
                 print(method, seed, fid, flush=True)
                 w.writerow([method, seed, args.epochs, args.count, fid])
                 f.flush()
+
+
+def load_images(dataset, root):
+    if dataset == 'cifar10':
+        raw = CIFAR10(root=root, train=True, download=True).data
+        return torch.from_numpy(raw).permute(0, 3, 1, 2).contiguous()
+    # Use the official HTTPS endpoint even with older torchvision releases.
+    class SecureSTL10(STL10):
+        url = STL10.url.replace('http://', 'https://')
+    raw = SecureSTL10(root=root, split='train', download=True).data
+    return torch.cat([F.interpolate(batch.float(), size=32, mode='bilinear',
+                                    align_corners=False, antialias=True).round().byte()
+                      for batch in torch.from_numpy(raw).split(256)])
+
+
+def check_protocol(args):
+    identity = dict(architecture=args.arch, dataset=args.dataset, epochs=args.epochs)
+    path = args.out/'protocol.json'
+    if path.exists():
+        if json.loads(path.read_text()) != identity:
+            raise ValueError("Use a different output directory for each training protocol")
+    elif any(args.out.glob('*.pt')):
+        if not args.evaluate:
+            raise ValueError("Cannot resume an unversioned run")
+    elif not args.evaluate:
+        path.write_text(json.dumps(identity) + '\n')
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--methods', nargs='+', choices=list(METHODS), default=list(METHODS))
     p.add_argument('--seeds', nargs='+', type=int, default=[0])
-    p.add_argument('--arch', choices=['mlp','conv'], default='mlp')
+    p.add_argument('--dataset', choices=['cifar10', 'stl10'], default='cifar10')
+    p.add_argument('--arch', choices=['mlp','conv','deep32'])
+    p.add_argument('--resume', action='store_true', help='Save state every ten epochs and continue interrupted runs')
     p.add_argument('--epochs', type=int, default=10)
     p.add_argument('--root', default='data')
-    p.add_argument('--out', type=Path, default=Path('runs/cifar'))
+    p.add_argument('--out', type=Path)
     p.add_argument('--count', type=int, default=5000)
     p.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     p.add_argument('--evaluate', action='store_true')
     args = p.parse_args()
-    if args.epochs < 1 or not 2 <= args.count <= 50000:
+    stl = args.dataset == 'stl10'
+    args.arch = args.arch or ('deep32' if stl else 'mlp')
+    args.out = args.out or Path('runs/stl10' if stl else 'runs/cifar')
+    if args.epochs < 1 or not 2 <= args.count <= (5000 if stl else 50000):
         p.error('Invalid epoch or sample count')
-    if args.arch == 'conv' and not args.evaluate:
+    if args.arch in ('conv', 'deep32') and not args.evaluate:
         torch.backends.cudnn.allow_tf32 = True
         torch.backends.cuda.matmul.allow_tf32 = True
     args.out.mkdir(exist_ok=True, parents=True)
-    ds = CIFAR10(root=args.root, train=True, download=True)
-    data = torch.from_numpy(ds.data).permute(0, 3, 1, 2).contiguous().to(args.device)
+    check_protocol(args)
+    data = load_images(args.dataset, args.root).to(args.device)
     if args.evaluate:
         evaluate(data, args)
     else:
         for seed in args.seeds:
             for method in args.methods:
-                train(data, method, seed, args.epochs, args.out, args.arch)
+                train(data, method, seed, args.epochs, args.out, args.arch, args.resume)
