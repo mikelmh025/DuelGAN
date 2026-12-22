@@ -1,5 +1,6 @@
 import csv
 import json
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -28,6 +29,24 @@ class BoardTests(unittest.TestCase):
                     stage = 'rebuild' if name=='rgb250' or r['duel']=='sampled' else (
                             'ema' if r['weights']=='ema' else 'bounded')
                     self.assertEqual(rows[stage, r['method'], int(r['seed'])]['fid'], r['fid'])
+
+    def test_rank_card(self):
+        folder = zoo.INDEX.parent/'board'
+        data = board.summarize(zoo.index())
+        ranks = board.rankings(data)
+        self.assertEqual([ranks[s]['soft-arc'] for s in zoo.STAGES], [4, 1, 1])
+        for stage in zoo.STAGES:
+            self.assertEqual(sorted(ranks[stage].values()), [1, 2, 3, 4])
+        svg = board.rank_card(data)
+        self.assertEqual(svg, (folder/'rank.svg').read_text())
+        html = (folder/'index.html').read_text()
+        self.assertIn(svg, html)
+        ids = re.findall(r' id="([^"]+)"', html)
+        self.assertEqual(len(ids), len(set(ids)))
+        data['ema']['hard-arc']['avg'] = data['ema']['soft-arc']['avg']
+        self.assertEqual(board.rankings(data)['ema']['hard-arc'], 1)
+        with self.assertRaises(ValueError):
+            board.rank_card(data)
 
     def test_report_requires_complete_matching_pairs(self):
         with tempfile.TemporaryDirectory() as tmp:

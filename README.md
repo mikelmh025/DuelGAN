@@ -9,13 +9,20 @@
 
 ## What changed when we revisited DuelGAN?
 
-Two of three Soft Duel runs lost most of their visual diversity during long training on STL-10. We kept the Deep32 generator, bounded the peer loss and replaced random independent pairings with their exact minibatch average. Both failed seeds recovered. Averaging generator weights improved all three runs further.
+**Soft Duel moved from fourth to first among four methods in our STL-10 benchmark.** Two of the three runs in the initial rebuild produced near-repetitive images. We bounded the auxiliary logits and averaged over independent pairings. That moved Soft Duel to first place. Averaging generator weights then lowered mean FID from 59.52 to 56.60.
 
-![STL-10 FID falls from 185.11 for this fork’s soft-target rebuild to 59.52 with a bounded peer loss and 56.60 with EMA. The matched no-duel control scores 57.67.](modern/studies/board/progress.svg)
+[![DuelGAN rank changes across three stages. Soft Duel moves from fourth to first with bounded training and stays first after EMA.](modern/studies/board/rank.svg)](modern/studies/board/rank.svg)
 
-**What the line measures.** All points use 250 epochs and final-checkpoint FID on 5,000 samples. The first point is our reconstructed soft variant. The [ECCV paper](https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136830290.pdf#page=12) reports 51.37 on STL-10 using best-checkpoint selection. We keep that number outside this comparison.
+**How to read the chart.** Each column ranks the same four methods by mean FID-5k across three seeds. Lower scores rank higher. All stages use 250 epochs and final-checkpoint FID on 5,000 samples. The first point is our reconstructed soft variant. The [ECCV paper](https://www.ecva.net/papers/eccv_2022/papers_ECCV/papers/136830290.pdf#page=12) reports 51.37 on STL-10 using best-checkpoint selection. We keep that number outside this comparison.
 
 **What the duel contributes.** With EMA on both sides, Soft Duel reached **56.60 ± 1.38** versus **57.67 ± 4.30** for two discriminators without the duel. It won two of three seeds. The small mean gap leaves the ranking uncertain. The stronger finding is that the two large failures disappeared.
+
+<details>
+<summary>View all three seeds and the mean FID trend</summary>
+
+![Soft Duel mean FID and the three seed scores for each EMA method.](modern/studies/board/progress.svg)
+
+</details>
 
 [Method and PyTorch example](modern/studies/README.md) · [Model zoo](modern/studies/models.csv) · [Related work](modern/studies/references.md) · [Ablation plan](modern/studies/references.md#the-next-experiment)
 

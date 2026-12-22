@@ -85,6 +85,89 @@ def chart(data):
     return '\n'.join(svg+['</g></svg>'])+'\n'
 
 
+def rankings(data):
+    """Competition ranking by full-precision mean FID, with ties sharing a rank."""
+    return {s: {m: 1 + sum(other['avg'] < row['avg'] for other in group.values())
+                for m, row in group.items()} for s, group in data.items()}
+
+
+def rank_card(data):
+    """A three-stage rank chart. All card positions come from the measured means."""
+    ranks = rankings(data)
+    focus = 'soft-arc'
+    if any(len(set(r.values())) != len(r) for r in ranks.values()):
+        raise ValueError('Handle tied positions explicitly before rendering a rank card')
+    a, b, c = [ranks[s][focus] for s in STAGES]
+    white, muted, mint, ink = '#f4f7fb', '#a6b8ce', '#70f6c2', '#0d192a'
+    names = {**NAMES, 'gan': 'Single D', 'two': 'Two, no duel'}
+    svg = [f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="rank-title rank-description">
+<title id="rank-title">Soft Duel moves from #{a} to #{c} among four methods in the DuelGAN STL-10 benchmark</title>
+<desc id="rank-description">Ranks by mean FID-5k over three seeds. Soft Duel ranks {a} in the rebuild, {b} with bounded training and {c} with EMA. The original paper is outside this comparison.</desc>
+<defs>
+<radialGradient id="halo"><stop stop-color="#12514a" stop-opacity=".42"/><stop offset="1" stop-color="#12514a" stop-opacity="0"/></radialGradient>
+<linearGradient id="duel-rank-ink"><stop stop-color="#24bca3"/><stop offset="1" stop-color="{mint}"/></linearGradient>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#42536a" opacity=".38"/></pattern>
+</defs>
+<rect width="1280" height="720" fill="{ink}"/>
+<ellipse cx="1035" cy="232" rx="468" ry="310" fill="url(#halo)"/>
+<rect x="380" y="228" width="516" height="360" fill="url(#grid)"/>
+<g font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" style="font-variant-numeric:tabular-nums">''']
+
+    def text(x, y, label, size=22, color=white, weight=500, anchor="start", spacing=0):
+        svg.append(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" letter-spacing="{spacing}" fill="{color}" text-anchor="{anchor}">{label}</text>')
+
+    svg.append('<path d="M48 57h8V44h-8z M61 57h8V36h-8z M74 57h8V28h-8z" fill="#70f6c2"/>')
+    text(96, 54, 'DuelGAN', 28, white, 750, spacing=-.6)
+    text(237, 53, '/    STL-10', 23, muted, 550)
+    text(1232, 52, 'DEEP32    /    250 EPOCHS    /    3 SEEDS', 17, muted, 650, 'end', 1.4)
+    text(48, 141, 'Soft Duel', 68, white, 750, spacing=-2.5)
+    text(355, 141, f'#{a}  →  #{c}', 68, mint, 750, spacing=-2.5)
+    text(1232, 109, 'Four training methods', 24, white, 650, 'end')
+    text(1232, 143, 'Ranked by mean FID-5k ↓', 21, muted, 500, 'end')
+    svg.append('<path d="M48 177H1232 M48 615H1232" stroke="#33465b" stroke-width="1.5"/>')
+    text(48, 217, '01    REBUILD', 18, muted, 700, spacing=1.8)
+    text(690, 217, '02    BOUNDED', 18, muted, 700, 'middle', 1.8)
+    text(907, 217, '03    + GENERATOR EMA', 18, muted, 700, spacing=1.8)
+
+    def y(rank):
+        return 278 + (rank-1) * 91
+
+    for method in ('gan', 'two', 'hard-arc', focus):
+        first, mid, last = [y(ranks[s][method]) for s in STAGES]
+        path = (f'M364 {first} C484 {first} 501 {mid} 632 {mid} '
+                f'H748 C823 {mid} 820 {last} {879 if method == focus else 909} {last}')
+        if method == focus:
+            svg.append(f'<path d="{path}" stroke="{ink}" stroke-width="18" fill="none"/>')
+            svg.append(f'<path id="flight" d="{path}" stroke="url(#duel-rank-ink)" stroke-width="9" fill="none"/>')
+            svg.append(f'<path id="tip" d="M-28 -17 L2 0 L-28 17 L-22 0Z" fill="{mint}" transform="translate(902 {last})"/>')
+        else:
+            svg.append(f'<path class="trail" d="{path}" stroke="#657b98" stroke-width="3" fill="none"/>')
+    for s, x, width in zip(STAGES, (48, 626, 904), (326, 128, 328)):
+        svg.append(f'<g id="{s}-cards">')
+        for method in sorted(METHODS, key=ranks[s].get):
+            rank = ranks[s][method]
+            center = y(rank)
+            active = method == focus
+            score = f"{data[s][method]['avg']:.2f}"
+            bg, stroke, fg = '#17283e', '#324761', '#c2d1e3'
+            if active:
+                bg, stroke, fg = ('#123d3e', '#52d8ae', mint) if s != 'ema' else (mint, mint, ink)
+            if s == 'bounded':
+                svg.append(f'<g class="mid-{method}"><rect x="{x}" y="{center-24}" width="{width}" height="48" rx="24" fill="{bg}" stroke="{stroke}" stroke-width="1.5"/>')
+                text(x+width//2, center+8, score, 24, fg, 700 if active else 550, 'middle')
+            else:
+                svg.append(f'<g class="row-{method}"><rect x="{x}" y="{center-34}" width="{width}" height="68" rx="12" fill="{bg}" stroke="{stroke}" stroke-width="1.5"/>')
+                text(x+17, center+8, f'#{rank}', 22, fg if active else '#91a7c2', 700)
+                text(x+66, center+8, names[method], 23, fg if active else white, 680 if active else 550, spacing=-.45)
+                text(x+width-18, center+8, score, 23, fg, 700 if active else 550, 'end')
+            svg.append('</g>')
+        svg.append('</g>')
+    text(48, 657, 'Same generator. Bounded peer logits, exact pair averaging, then generator EMA.', 22, white, 550)
+    text(48, 693, 'Final checkpoints in this fork. The ECCV 2022 paper used a different evaluation protocol.', 18, muted, 450)
+    text(1232, 693, 'github.com/mikelmh025/DuelGAN', 17, mint, 550, 'end')
+    return '\n'.join(svg+['</g></svg>'])+'\n'
+
+
 def standalone(folder, out):
     """Bundle the scorecard, images and downloadable CSV for offline sharing."""
     def uri(mime, path):
@@ -97,6 +180,9 @@ def standalone(folder, out):
     doc = doc.replace('<script src="scores.js"></script>',
                       '<script>' + js + 'window.embedded = ' + json.dumps(pics) + ';</script>')
     doc = doc.replace('href="../models.csv"', f'href="{uri("text/csv", INDEX)}"')
+    motion = (folder/"motion.js").read_text()
+    doc = doc.replace('<script src="motion.js"></script>', '<script>' + motion + '</script>')
+    doc = doc.replace('href="rank.svg"', 'href="'+uri("image/svg+xml", folder/"rank.svg")+'"')
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(doc)
 
@@ -110,6 +196,12 @@ def main():
     data = summarize(index())
     (folder/'scores.js').write_text('const scores = '+json.dumps(data, indent=2)+';\n')
     (folder/'progress.svg').write_text(chart(data))
+    graphic = rank_card(data)
+    (folder/'rank.svg').write_text(graphic)
+    page = folder/'index.html'
+    before, block = page.read_text().split('<!-- rank:begin -->')
+    _, after = block.split('<!-- rank:end -->')
+    page.write_text(before + '<!-- rank:begin -->\n' + graphic + '<!-- rank:end -->' + after)
     if args.standalone:
         standalone(folder, args.standalone)
 
