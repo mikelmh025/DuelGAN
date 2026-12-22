@@ -5,7 +5,6 @@ import torch.utils.data
 import torch.utils.data.distributed
 from torch import autograd
 import numpy as np
-from gan_training import utils
 from torch.autograd import Variable
 import time
 import torch.nn as nn
@@ -46,35 +45,18 @@ class Trainer(object):
         self.alpha = alpha
         self.beta = beta
 
-        self.adversarial_loss_stable = BCE_Stable()
         self.criterion_log = Log_loss()
         self.criterion_itself = Itself_loss()
 
         print('D reg gamma', self.reg_param)
 
     def update_dual_param(self, curr_epoch, all_epoch, param_type,config):
-        max_value_alpha = config['dual_alpha'] #0.3
-        max_value_beta = config['dual_beta'] #0.5
-        # max_value_gamma = 0.5
-
-        ratio = curr_epoch / all_epoch
-        x = ratio * 100
-        y_alpha = -0.0004 * x * (x - 100) * max_value_alpha
-        y_beta = -0.0004 * x * (x - 100) * max_value_beta
-        # y_gamma = -0.0004 * x * (x - 100) * max_value_gamma
-
-        # update values  
-        if param_type == 'alpha':
-            self.alpha = y
-        elif param_type == 'beta':
-            self.beta = y
-        elif param_type == 'all':
-            self.alpha = y_alpha
-            self.beta = y_beta
-        elif param_type == 'fix':
-            self.alpha = self.alpha
-            self.beta = self.beta
-
+        progress = curr_epoch / all_epoch
+        scale = 4 * progress * (1 - progress)
+        if param_type in ('alpha', 'all'):
+            self.alpha = scale * config['dual_alpha']
+        if param_type in ('beta', 'all'):
+            self.beta = scale * config['dual_beta']
         return self.alpha, self.beta
 
     def generator_trainstep(self, x_real, z):
@@ -105,102 +87,33 @@ class Trainer(object):
         return g_loss.item()
 
     def discriminator1_trainstep(self, x_real, z):
-
-        toggle_grad(self.generator, False)
-        toggle_grad(self.discriminator1, True)
-        toggle_grad(self.discriminator2, False)
-        self.generator.train()
-        self.discriminator1.train()
-        self.discriminator2.train()
-        self.d1_optimizer.zero_grad()
-
-        with torch.no_grad():
-            x_fake = self.generator(z)
-
-        # On real data
-        x_real.requires_grad_()
-        d_real = self.discriminator1(x_real)
-        dloss_real = self.compute_loss(d_real, 1)
-
-        # Reg on real
-        if self.reg_type == 'real' or self.reg_type == 'real_fake':
-            reg = self.reg_param * compute_grad2(d_real, x_real).mean()
-            dloss_tradition = reg
-
-
-        # On fake data
-        x_fake.requires_grad_()
-        d_fake = self.discriminator1(x_fake)
-        dloss_fake = self.compute_loss(d_fake, 0)
-
-        # Reg on fake
-        if self.reg_type == 'fake' or self.reg_type == 'real_fake':
-            reg = self.reg_param * compute_grad2(d_fake, x_fake).mean()
-            dloss_tradition += reg
-
-        # dual loss
-        d1_loss_dual, _, _ = self._dual_loss(self.discriminator1, self.discriminator2, x_real.clone(), x_fake.clone(),
-                                             z, detach_g=True)
-        d1_loss_dual = d1_loss_dual * self.beta
-        var_d1_loss_dual = Variable(d1_loss_dual.data, requires_grad=True)
-
-        dloss_tradition = dloss_real + dloss_fake
-
-        dloss = dloss_tradition + var_d1_loss_dual
-        dloss.backward()
-        self.d1_optimizer.step()
-
-        return dloss_tradition.item(), d1_loss_dual.item()
+        return self._discriminator_step(x_real, z, self.discriminator1,
+                                        self.discriminator2, self.d1_optimizer)
 
     def discriminator2_trainstep(self, x_real, z):
+        return self._discriminator_step(x_real, z, self.discriminator2,
+                                        self.discriminator1, self.d2_optimizer)
 
-        toggle_grad(self.generator, False)
-        toggle_grad(self.discriminator1, False)
-        toggle_grad(self.discriminator2, True)
-        self.generator.train()
-        self.discriminator1.train()
-        self.discriminator2.train()
-        self.d2_optimizer.zero_grad()
-
+    def _discriminator_step(self, x_real, z, student, teacher, optimizer):
+        self.generator.train().requires_grad_(False)
+        student.train().requires_grad_(True)
+        teacher.train().requires_grad_(False)
+        optimizer.zero_grad(set_to_none=True)
         with torch.no_grad():
-            x_fake = self.generator(z)
+            fake = self.generator(z)
+        real = x_real.detach().requires_grad_(self.reg_type in ('real', 'real_fake'))
+        fake = fake.detach().requires_grad_(self.reg_type in ('fake', 'real_fake'))
+        dr, df = student(real), student(fake)
+        base = self.compute_loss(dr, 1) + self.compute_loss(df, 0)
+        if real.requires_grad:
+            base = base + self.reg_param * compute_grad2(dr, real).mean()
+        if fake.requires_grad:
+            base = base + self.reg_param * compute_grad2(df, fake).mean()
+        peer = self.beta * self._dual_loss(student, teacher, real, fake, z, detach_g=True)[0]
+        (base + peer).backward()
+        optimizer.step()
+        return base.item(), peer.item()
 
-        # On real data
-        x_real.requires_grad_()
-        d_real = self.discriminator2(x_real)
-        dloss_real = self.compute_loss(d_real, 1)
-
-        # Reg on real
-        if self.reg_type == 'real' or self.reg_type == 'real_fake':
-            reg = self.reg_param * compute_grad2(d_real, x_real).mean()
-            dloss_tradition = reg
-
-
-        # On fake data
-        x_fake.requires_grad_()
-        d_fake = self.discriminator2(x_fake)
-        dloss_fake = self.compute_loss(d_fake, 0)
-
-        # Reg on fake
-        if self.reg_type == 'fake' or self.reg_type == 'real_fake':
-            reg = self.reg_param * compute_grad2(d_fake, x_fake).mean()
-            dloss_tradition += reg
-
-        # dual loss
-        d2_loss_dual, _, _ = self._dual_loss(self.discriminator2, self.discriminator1, x_real.clone(), x_fake.clone(),
-                                             z, detach_g=True)
-        d2_loss_dual = d2_loss_dual * self.beta
-        var_d2_loss_dual = Variable(d2_loss_dual.data, requires_grad=True)
-
-        dloss_tradition = dloss_real + dloss_fake
-
-        dloss = dloss_tradition + var_d2_loss_dual
-        dloss.backward()
-
-        self.d2_optimizer.step()
-
-        return dloss_tradition.item(), d2_loss_dual.item()
-    
     def d2gan_trainstep(self, x_real, z):
         ######################################
         # train D1 and D2
@@ -414,7 +327,7 @@ class Trainer(object):
             targets = target
 
         if self.gan_type == 'standard':
-            loss = F.binary_cross_entropy(torch.sigmoid(d_out), targets)
+            loss = F.binary_cross_entropy_with_logits(d_out, targets)
         elif self.gan_type == 'wgan':
             loss = (2 * target - 1) * d_out.mean()
         else:
@@ -423,50 +336,25 @@ class Trainer(object):
         return loss
 
     def adversarial_loss(self, d_out, target):
-        loss = self.adversarial_loss_stable(torch.sigmoid(d_out), torch.sigmoid(target))
-        return loss
+        return F.binary_cross_entropy_with_logits(d_out, target.detach().sigmoid())
 
     def choose_random_samples(self, shape, x_real, x_fake, z, detach_g):
-
-        samples = []
-        num_samples, batch_size = shape
-
-        for i in range(num_samples):
-
-            np.random.shuffle(x_real)
-            np.random.shuffle(x_fake)
-
-            half = int(batch_size / 2)
-            if detach_g:
-                x_real_half = x_real[:half, :, :, :].detach()
-                x_fake_half = x_fake[:half, :, :, :].detach()
-            else:
-                x_real_half = x_real[:half, :, :, :]
-                x_fake_half = x_fake[:half, :, :, :]
-
-            out = torch.cat((x_real_half, x_fake_half), 0)
-            np.random.shuffle(out)
-            samples.append(out)
-
-        return tuple(samples)
+        n, size = shape
+        batch = torch.cat((x_real, x_fake))
+        if detach_g:
+            batch = batch.detach()
+        idx = torch.randint(len(batch), (n, size), device=batch.device)
+        return batch[idx].unbind()
 
     def _dual_loss(self, d_to_backprop, d_dual, x_real, x_fake, z, detach_g=False):
-        dual_losses = []
-        d = 1
-
-        for _ in range(d):
-            x1, x2, x3 = self.choose_random_samples((3, x_real.shape[0]), x_real, x_fake, z, detach_g)
-
-            p1 = self.adversarial_loss(d_to_backprop(x1), d_dual(x1).detach())
-            p2 = self.adversarial_loss(d_to_backprop(x2), d_dual(x3).detach())
-            l = p1 - self.alpha * p2
-            dual_losses.append(l)
-
-        dual_loss = torch.mean(torch.stack(dual_losses))
-        return dual_loss, p1, p2
+        x1, x2, x3 = self.choose_random_samples((3, len(x_real)), x_real, x_fake, z, detach_g)
+        with torch.no_grad():
+            same, independent = d_dual(x1), d_dual(x3)
+        p1 = self.adversarial_loss(d_to_backprop(x1), same)
+        p2 = self.adversarial_loss(d_to_backprop(x2), independent)
+        return p1 - self.alpha * p2, p1, p2
 
 
-# Utility functions
 def toggle_grad(model, requires_grad):
     for p in model.parameters():
         p.requires_grad_(requires_grad)
@@ -496,24 +384,6 @@ def update_average(model_tgt, model_src, beta):
         assert (p_src is not p_tgt)
         p_tgt.copy_(beta * p_tgt + (1. - beta) * p_src)
 
-
-# Class of stable BCE loss
-class BCE_Stable(nn.Module):
-    '''
-    To avoid blowup when using in the dual term
-    '''
-
-    def __init__(self, reduction='mean', eps=1e-8):
-        super(BCE_Stable, self).__init__()
-        self._eps = eps
-        self._sigmoid = nn.Sigmoid()
-        self._nllloss = nn.NLLLoss(reduction=reduction)
-
-    def forward(self, outputs, labels):
-        log_out = torch.log(self._sigmoid(outputs) + self._eps)
-        res = torch.sum(torch.mul(labels, log_out), dim=0)
-
-        return -torch.mean(res)
 
 class Log_loss(torch.nn.Module):
     def __init__(self):

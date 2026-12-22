@@ -1,119 +1,62 @@
-# DuelGAN: A Duel Between Two Discriminators Stabilizes the GAN Training
-ECCV 2022 [Paper](https://arxiv.org/abs/2101.07524)
+# DuelGAN · A Duel Between Two Discriminators Stabilizes the GAN Training
 
-**Jiaheng Wei***, **Minghao Liu***, Jiahao Luo, Andrew Zhu, James Davis, Yang Liu
+**ECCV 2022** · Jiaheng Wei\*, Minghao Liu\*, Jiahao Luo, Andrew Zhu, James Davis, Yang Liu<br>
+\* Equal contribution
 
-Co-First *
+[Paper](https://arxiv.org/abs/2101.07524) · [Original repository](https://github.com/UCSC-REAL/DuelGAN) · [All results](modern/results.md) · [Publication](https://mikelmh025.github.io/Minghao-web-page/pub/#duel)
 
+![Generated samples on the ring and grid for one discriminator, two discriminators without a duel, and the two target variants](modern/samples.svg)
 
+*Seed 0 at 12,000 steps. Teal points are 512 generated samples per panel, clipped to the plot. Orange rings mark target centers. The summary below includes all three seeds.*
 
-## Getting Started
+## What does the duel add?
 
-### Installation
-- Clone this repo:
+Two discriminators share a generator. Each learns from the other discriminator's prediction on the same example, with a subtraction term based on independently sampled examples. The peer prediction is held fixed during that update.
 
-- Install the dependencies
+This co-author fork compares one discriminator, two without a duel, and two with hard or soft peer targets. It rebuilds the synthetic task from Section 5.1 and adds a grid stress test and a small MNIST comparison. All numbers here come from these runs. The original paper used different networks and evaluation protocols.
+
+| Method | Ring ↓ | Grid ↓ | MNIST ↓ |
+| --- | ---: | ---: | ---: |
+| Single discriminator | 0.0862 | 0.3900 | **109.7** |
+| Two, no duel | 0.0834 | 0.3294 | 116.1 |
+| Hard peer targets | 0.0815 | **0.2567** | 276.7 |
+| Soft peer targets | **0.0735** | 0.3195 | 153.7 |
+| Hard, scheduled | — | — | 129.2 |
+| Soft, scheduled | — | — | 136.8 |
+
+Ring and grid report sliced Wasserstein-1 at 12,000 steps. MNIST reports Fréchet distance in a digit classifier's feature space at 2,500 steps. Compare methods **within a column**. These MNIST numbers are specific to this evaluator and cannot be compared with Inception FID.
+
+All four methods covered the eight ring modes at 12,000 steps. The hard-target model improved grid coverage quality, with 24.3% of samples inside a target box versus 17.9% for two discriminators without a duel. On MNIST it was unstable. Seed 2 reached a feature distance of 658.0. The scheduled variant reduced that failure, while the single discriminator still had the lowest mean distance. Three seeds give limited evidence about stability.
+
+## Run locally
+
+Use Python 3.10+ and a compatible PyTorch and torchvision pair. The 2D study needs only PyTorch and the tests also use NumPy. The original root requirements describe the historical environment.
+
 ```bash
-conda create --name dualgan python=3.6
-conda activate dualgan
-conda install --file requirements.txt
-conda install -c conda-forge tensorboardx
+git clone https://github.com/mikelmh025/DuelGAN.git
+cd DuelGAN
+python -m pip install -r modern/requirements.txt
+python -m unittest modern.test_duel
+python -m modern.benchmark --tasks ring --steps 100 --seeds 0
 ```
-### Training and Evaluation
-- Train a model on CIFAR:
+
+Reproduce the full study from the repository root. The first two commands run on CPU. MNIST downloads via torchvision and uses CUDA when available.
+
 ```bash
-python train.py configs/dual/cifar10.yaml
+python -m modern.benchmark --steps 3000 --out runs/short/metrics.csv
+python -m modern.benchmark --steps 12000 --out runs/long/metrics.csv --save
+python -m modern.plot runs/long
+python -m modern.mnist
+python -m modern.mnist --rescore
+python -m modern.report
 ```
 
+The training commands write new data under `runs/`. The report command summarizes the committed [48 mixture runs](modern/mixtures.csv) and [18 MNIST runs](modern/mnist.csv). See [the protocol](modern/protocol.md) for metrics, implementation choices and how to summarize new runs.
 
-- Evaluate the model's FID:
-You will need to first gather a set of ground truth train set images to compute metrics against.
-```bash
-python utils/get_gt_imgs.py --cifar
-python metrics.py configs/dual/cifar10.yaml --fid --every -1
-```
+## Code changes and scope
 
-## Using Dual Game in your GAN model
-We used two identical discriminator in the pipeline. 
-```python
-import torch
-import torch.nn as nn
-import numpy as np
+- [Modern training](modern/benchmark.py) shares a logits-based objective with [MNIST](modern/mnist.py). It uses independent random streams for training data, peer draws and evaluation.
+- [The original image trainer](gan_training/train.py) now keeps the duel term in the discriminator graph, preserves gradient penalties and samples without in-place NumPy shuffling. Both discriminator updates share one implementation. [Tests](modern/test_duel.py) check that the peer weight affects each update.
+- The root training scripts, clustering and historical TensorFlow metrics are retained for reference. The full historical CIFAR-10, STL-10 and other image pipelines have not been revalidated. See [the upstream snapshot](https://github.com/UCSC-REAL/DuelGAN/tree/27b28d6) for the original code and README.
 
-
-def _dual_loss(d_to_backprop, d_dual, x_real, x_fake, alpha=0.3,detach_g=True):
-    dual_losses = []
-    x1, x2, x3 = choose_random_samples((3, x_real.shape[0]), x_real, x_fake, detach_g)
-
-    # It could be your choose of adversarial loss such as CE. 
-    # Or use the stable version of adversarial loss from us.
-    p1 = adversarial_loss(d_to_backprop(x1), d_dual(x1).detach())
-    p2 = adversarial_loss(d_to_backprop(x2), d_dual(x3).detach())
-    l = p1 - alpha * p2
-    dual_losses.append(l)
-
-    dual_loss = torch.mean(torch.stack(dual_losses))
-    return dual_loss, p1, p2
-
-
-def choose_random_samples(self, shape, x_real, x_fake, detach_g):
-
-    samples = []
-    num_samples, batch_size = shape
-
-    for i in range(num_samples):
-
-        np.random.shuffle(x_real)
-        np.random.shuffle(x_fake)
-
-        half = int(batch_size / 2)
-        if detach_g:
-            x_real_half = x_real[:half, :, :, :].detach()
-            x_fake_half = x_fake[:half, :, :, :].detach()
-        else:
-            x_real_half = x_real[:half, :, :, :]
-            x_fake_half = x_fake[:half, :, :, :]
-
-        out = torch.cat((x_real_half, x_fake_half), 0)
-        np.random.shuffle(out)
-        samples.append(out)
-
-    return tuple(samples)
-```
-## Adversarial loss
-
-```python
-# Don't forget to initialize the Adversarial loss
-
-# in your init
-adversarial_loss_stable = BCE_Stable()
-
-def adversarial_loss(d_out, target):
-    loss = adversarial_loss_stable(torch.sigmoid(d_out), torch.sigmoid(target))
-    return loss
-
-# Class of stable BCE loss
-class BCE_Stable(nn.Module):
-    '''
-    To avoid blowup when using in the dual term
-    '''
-
-    def __init__(self, reduction='mean', eps=1e-8):
-        super(BCE_Stable, self).__init__()
-        self._eps = eps
-        self._sigmoid = nn.Sigmoid()
-        self._nllloss = nn.NLLLoss(reduction=reduction)
-
-    def forward(self, outputs, labels):
-        log_out = torch.log(self._sigmoid(outputs) + self._eps)
-        res = torch.sum(torch.mul(labels, log_out), dim=0)
-
-        return -torch.mean(res)
-```
-
-## Acknowledgments
-This code is heavily based on the [Diverse Image Generation via Self-Conditioned GANs](https://github.com/stevliu/self-conditioned-gan) code base.
-
-To compute FID, we use the code provided from [TTUR](https://github.com/bioinf-jku/TTUR).
-
-We thank all the authors for their useful code.
+The historical implementation builds on [Self-Conditioned GANs](https://github.com/stevliu/self-conditioned-gan) and uses [TTUR](https://github.com/bioinf-jku/TTUR) for FID. Original authorship and third-party terms remain unchanged.
