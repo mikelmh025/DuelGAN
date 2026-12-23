@@ -18,31 +18,32 @@ def duel(logits, peer, left, right, alpha, soft=False):
     return bce(logits, target) - alpha * bce(logits[left], target[right])
 
 
-def bounded_duel(scores, alpha, soft):
-    """Two-way peer loss. Bound only the auxiliary student logits.
+def bounded_duel(scores, alpha, soft, *, limit=True):
+    """All-pairs peer loss. Optionally bound the auxiliary student logits.
 
     BCE is affine in its target. Averaging over every independent peer index
     therefore costs one batch mean, without constructing an N x N matrix.
     """
     teacher = scores.detach().flip(0)
     target = teacher.sigmoid() if soft else (teacher > 0).to(scores.dtype)
-    student = 4.0 * torch.tanh(scores / 4.0)
+    student = 4.0 * torch.tanh(scores / 4.0) if limit else scores
     marginal = target.mean(dim=1, keepdim=True).expand_as(target)
     bce = F.binary_cross_entropy_with_logits
     return 2.0 * (bce(student, target) - alpha * bce(student, marginal))
 
 
-def discriminator_loss(scores, alpha, beta, method, rng, *, bounded=False):
+def discriminator_loss(scores, alpha, beta, method, rng, *, bounded=False, limit=False, pairs=False):
     # Scores have shape (discriminators, real + fake, 1).
     real, fake = scores.chunk(2, dim=1)
     loss = (F.softplus(-real) + F.softplus(fake)).mean((1, 2)).sum()
     if method in ("soft", "hard"):
-        if bounded:
-            return loss + beta * bounded_duel(scores, alpha, method == "soft")
+        if bounded or pairs:
+            return loss + beta * bounded_duel(scores, alpha, method == "soft", limit=bounded or limit)
+        student = 4.0 * torch.tanh(scores / 4.0) if limit else scores
         n = scores.size(1)
         for i in range(2):
             left, right = torch.randint(n, (2, n), generator=rng, device=scores.device)
-            loss = loss + beta * duel(scores[i], scores[1-i], left, right, alpha, method == "soft")
+            loss = loss + beta * duel(student[i], scores[1-i], left, right, alpha, method == "soft")
     return loss
 
 

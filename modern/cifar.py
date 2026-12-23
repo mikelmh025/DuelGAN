@@ -10,8 +10,6 @@ from pathlib import Path
 import torch
 from torch import nn
 from torch.nn import functional as F
-from torchvision.datasets import CIFAR10, STL10
-from torchvision.utils import save_image
 
 from gan_training.models.dcgan_shallow import Discriminator
 from gan_training.models import dcgan_deep32
@@ -82,10 +80,12 @@ def update_ema(average, generator, step, half_life_kimg):
 
 
 def train(data, method, seed, epochs, folder, arch, resume=False, interval=10,
-          *, bounded=False, beta=.5, ema_kimg=0., views='none'):
+          *, bounded=False, limit=False, pairs=False, beta=.5, ema_kimg=0., views='none'):
     classic = method in CLASSICS
-    if classic and (bounded or beta != .5 or views != 'none'):
+    if classic and (bounded or limit or pairs or beta != .5 or views != 'none'):
         raise ValueError("Classic controls use the base protocol without duel or view options")
+    if (limit or pairs) and method not in ('soft-arc', 'hard-arc'):
+        raise ValueError('Independent duel switches require a peer objective')
     device = data.device
     output = folder / f"{method}-{seed}.pt"
     checkpoint = folder / f"{method}-{seed}.resume.pt"
@@ -134,7 +134,7 @@ def train(data, method, seed, epochs, folder, arch, resume=False, interval=10,
                 loss = classic_d(method, logits[0], ds[0], batch, peer)
             else:
                 loss = discriminator_loss(logits, .3*scale, beta*scale, method.split('-')[0],
-                                          peer, bounded=bounded)
+                                          peer, bounded=bounded, limit=limit, pairs=pairs)
             loss.backward()
             opt_d.step()
             ds.requires_grad_(False)
@@ -169,8 +169,16 @@ def train(data, method, seed, epochs, folder, arch, resume=False, interval=10,
     checkpoint.unlink(missing_ok=True)
 
 
+def feature_spread(features):
+    """Trace and participation ratio of the sample covariance."""
+    cov = features.double().T.cov()
+    trace = cov.trace().item()
+    return trace, trace**2 / cov.square().sum().item() if trace else 0.
+
+
 @torch.inference_mode()
 def evaluate(data, args):
+    from torchvision.utils import save_image
     from pytorch_fid.inception import InceptionV3
     from .mnist import distance
     device = data.device
@@ -193,15 +201,25 @@ def evaluate(data, args):
                                              map_location=device, weights_only=True))
                 images = torch.cat([(g(b)+1)/2 for b in z.split(256)])
                 save_image(images[:64], args.out/f"{method}-{seed}{suffix}.png")
-                fid = distance(ref, features(images))
+                gen = features(images)
+                fid = distance(ref, gen)
                 if not math.isfinite(fid):
                     raise FloatingPointError('Nonfinite FID')
+                if args.diversity:
+                    rt, rp = feature_spread(ref)
+                    gt, gp = feature_spread(gen)
+                    t, r = gt / rt, gp / rp
+                    metrics = dict(fid=fid, trace_ratio=t, pr_ratio=r,
+                                   collapse=min(t, r) < .10, high_fid=fid >= 150)
+                    path = args.out / f"{method}-{seed}{suffix}.diversity.json"
+                    path.write_text(json.dumps(metrics, allow_nan=False) + '\n')
                 print(method, seed, fid, flush=True)
                 w.writerow([method, seed, args.epochs, args.count, fid])
                 f.flush()
 
 
 def load_images(dataset, root):
+    from torchvision.datasets import CIFAR10, STL10
     if dataset == 'cifar10':
         raw = CIFAR10(root=root, train=True, download=True).data
         return torch.from_numpy(raw).permute(0, 3, 1, 2).contiguous()
@@ -216,8 +234,14 @@ def load_images(dataset, root):
 
 def check_protocol(args):
     identity = dict(architecture=args.arch, dataset=args.dataset, epochs=args.epochs)
-    if getattr(args, 'bounded', False):
+    limit = getattr(args, 'limit', False)
+    pairs = getattr(args, 'pairs', False)
+    if getattr(args, 'bounded', False) or (limit and pairs):
         identity['duel'] = 'bounded4-all-pairs'
+    elif limit:
+        identity['duel'] = 'bounded4-sampled'
+    elif pairs:
+        identity['duel'] = 'unbounded-all-pairs'
     if getattr(args, 'beta', .5) != .5:
         identity['beta'] = args.beta
     if getattr(args, 'ema_kimg', 0):
@@ -250,6 +274,9 @@ if __name__ == '__main__':
     p.add_argument('--views', choices=['none', 'shared', 'independent'], default='none',
                    help='Differentiable augmentation for both discriminator and generator steps')
     p.add_argument('--bounded', action='store_true', help='Use bounded duel logits and exact batch marginals')
+    p.add_argument('--limit', action='store_true', help='Apply 4 tanh(x/4) to auxiliary student logits')
+    p.add_argument('--pairs', action='store_true', help='Average over all ordered peer pairs')
+    p.add_argument('--diversity', action='store_true', help='Save feature diversity diagnostics during evaluation')
     p.add_argument('--beta', type=float, default=.5, help='Peak weight of the duel term')
     p.add_argument('--ema-kimg', type=float, default=0., help='Generator EMA half-life in thousands of images (0 disables)')
     p.add_argument('--use-ema', action='store_true', help='Evaluate EMA weights into scores.ema.csv')
@@ -259,6 +286,10 @@ if __name__ == '__main__':
         p.error('Expected finite nonnegative beta and EMA half-life')
     if args.use_ema and not (args.evaluate and args.ema_kimg):
         p.error('--use-ema needs --evaluate and a positive --ema-kimg')
+    if args.diversity and not args.evaluate:
+        p.error('--diversity requires --evaluate')
+    if (args.limit or args.pairs) and set(args.methods) - {'soft-arc', 'hard-arc'}:
+        p.error('Use --limit and --pairs with --methods soft-arc or hard-arc')
     if set(args.methods).intersection(CLASSICS) and (
             args.bounded or args.beta != .5 or args.views != 'none'):
         p.error('Classic controls require the base protocol without duel or view options')
@@ -279,4 +310,5 @@ if __name__ == '__main__':
         for seed in args.seeds:
             for method in args.methods:
                 train(data, method, seed, args.epochs, args.out, args.arch, args.resume,
-                      bounded=args.bounded, beta=args.beta, ema_kimg=args.ema_kimg, views=args.views)
+                      bounded=args.bounded, limit=args.limit, pairs=args.pairs,
+                      beta=args.beta, ema_kimg=args.ema_kimg, views=args.views)

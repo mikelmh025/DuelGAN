@@ -13,6 +13,8 @@
 
 [![Soft Duel rises from eighth to third with bounded training and stays third with EMA.](modern/studies/ten/rank.svg)](modern/studies/ten/README.md)
 
+**Which change helped?** In a separate [2 × 2 ablation](modern/studies/factorial/README.md), bounding the auxiliary logits lowered FID on every paired seed under both pairing rules. With the bound in place, averaging over pairs lowered mean FID by 0.29 with raw weights and 3.11 with EMA. [Compare all four sample grids](https://mikelmh025.github.io/Minghao-web-page/labs/duelgan/#ablation).
+
 ### Generate 64 images on CPU
 
 Use Python 3.10+ with the [18 pretrained generators](https://huggingface.co/mikelmh025/DuelGAN). No training data or GPU is needed. The sampler downloads one SafeTensors file from a pinned revision and checks its SHA-256 before loading.
