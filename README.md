@@ -167,3 +167,16 @@ The training commands write new data under `runs/`. The report command summarize
 - The root training scripts, clustering and historical TensorFlow metrics are retained for reference. The full historical CIFAR-10, STL-10 and other image pipelines have not been revalidated. See [the upstream snapshot](https://github.com/UCSC-REAL/DuelGAN/tree/27b28d6) for the original code and README.
 
 The historical implementation builds on [Self-Conditioned GANs](https://github.com/stevliu/self-conditioned-gan) and uses [TTUR](https://github.com/bioinf-jku/TTUR) for FID. Original authorship and third-party terms remain unchanged.
+
+## Citation
+
+```bibtex
+@inproceedings{wei2022duelgan,
+  title = {{DuelGAN: A Duel Between Two Discriminators Stabilizes the GAN Training}},
+  author = {Jiaheng Wei and Minghao Liu and Jiahao Luo and Andrew Zhu and James Davis and Yang Liu},
+  year = {2022},
+  booktitle = {Computer Vision -- ECCV 2022},
+  pages = {290--317},
+  doi = {10.1007/978-3-031-20050-2_18}
+}
+```
